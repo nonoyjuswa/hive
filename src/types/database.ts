@@ -60,6 +60,20 @@ export interface AuditLog {
   created_at: string
 }
 
+export type OfficerPermissions = ProfilePermissions
+
+export interface OfficerRow {
+  id: string
+  email: string | null
+  full_name: string | null
+  role: UserRole
+  permissions: OfficerPermissions
+  created_at: string
+  last_sign_in_at: string | null
+}
+
+export type AuditLogRow = AuditLog
+
 export interface PublicStudentSummary {
   student_id: string
   student_number: string

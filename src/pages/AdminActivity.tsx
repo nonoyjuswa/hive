@@ -1,0 +1,34 @@
+import { useState } from 'react'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuditLogs, type AuditFilters } from '../hooks/useAuditLogs'
+import { useOfficers } from '../hooks/useOfficers'
+import { diffValues } from '../utils/auditDiff'
+
+const initialFilters:AuditFilters={actorId:'',category:'',student:'',from:'',to:'',search:''}
+function relative(iso:string){
+ const diff=Math.max(0,Date.now()-new Date(iso).getTime())
+ const minutes=Math.floor(diff/60000)
+ if(minutes<1)return 'Just now'; if(minutes<60)return `${minutes} min ago`
+ const hours=Math.floor(minutes/60); if(hours<24)return `${hours} hr ago`
+ const days=Math.floor(hours/24); return `${days} day${days===1?'':'s'} ago`
+}
+export default function AdminActivity(){
+ const [filters,setFilters]=useState(initialFilters); const audit=useAuditLogs(filters); const officers=useOfficers(); const [expanded,setExpanded]=useState<string|null>(null)
+ function clear(){setFilters(initialFilters)}
+ function setFilter(key:keyof AuditFilters,value:string){setFilters((current)=>({...current,[key]:value}))}
+ return <main className="min-h-screen bg-slate-50"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex min-h-16 max-w-7xl items-center px-4"><Link to="/admin" className="flex min-h-12 items-center gap-2 text-sm font-semibold"><ArrowLeft size={18}/>Back</Link></div></header>
+ <div className="mx-auto max-w-7xl px-4 py-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-semibold">Activity history</h1><p className="mt-1 text-sm text-slate-500">{audit.count} result{audit.count===1?'':'s'} · Page {audit.page+1}</p></div><button onClick={clear} className="min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-semibold">Clear filters</button></div>
+ <section className="mt-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3"><label className="text-sm font-medium">Actor<select value={filters.actorId} onChange={(e)=>setFilter('actorId',e.target.value)} className="mt-1 h-12 w-full rounded-xl border px-3"><option value="">All actors</option>{officers.officers.map((o)=><option key={o.id} value={o.id}>{o.full_name||o.email||'Officer'}</option>)}</select></label><label className="text-sm font-medium">Category<select value={filters.category} onChange={(e)=>setFilter('category',e.target.value)} className="mt-1 h-12 w-full rounded-xl border px-3"><option value="">All categories</option>{['Student','Organizations','Officer Access','Student Council','Minor Orgs','Class','student_council','minor_org','class'].map((c)=><option key={c} value={c}>{c}</option>)}</select></label><label className="text-sm font-medium">Student name<input value={filters.student} onChange={(e)=>setFilter('student',e.target.value)} placeholder="Search student" className="mt-1 h-12 w-full rounded-xl border px-3"/></label><label className="text-sm font-medium">From<input type="date" value={filters.from} onChange={(e)=>setFilter('from',e.target.value)} className="mt-1 h-12 w-full rounded-xl border px-3"/></label><label className="text-sm font-medium">To<input type="date" value={filters.to} onChange={(e)=>setFilter('to',e.target.value)} className="mt-1 h-12 w-full rounded-xl border px-3"/></label><label className="text-sm font-medium">Text search<input value={filters.search} onChange={(e)=>setFilter('search',e.target.value)} placeholder="Search action" className="mt-1 h-12 w-full rounded-xl border px-3"/></label></section>
+ {audit.error&&<p role="alert" className="mt-5 rounded-xl bg-rose-50 p-4 text-sm text-rose-900">{audit.error}</p>}
+ {audit.loading?<p className="mt-5 text-sm text-slate-500">Loading activity…</p>:audit.rows.length===0?<p className="mt-5 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">No activity matches these filters.</p>:<>
+  <div className="mt-5 space-y-3 md:hidden">{audit.rows.map((row)=><article key={row.id} className="rounded-2xl border border-slate-200 bg-white"><button onClick={()=>setExpanded(expanded===row.id?null:row.id)} className="min-h-20 w-full p-4 text-left"><div className="flex justify-between gap-3"><p className="text-sm font-semibold">{row.actor_name||'Unknown actor'} <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{row.actor_role||'Unknown'}</span></p><ChevronDown size={17}/></div><p className="mt-2 text-sm">{row.action_summary}</p><p className="mt-2 text-xs text-slate-500" title={new Date(row.created_at).toLocaleString()}>{relative(row.created_at)}</p>{row.student_name&&<p className="text-xs text-slate-500">Student: {row.student_name}</p>}</button>{expanded===row.id&&<Diff row={row}/>}</article>)}</div>
+  <div className="mt-5 hidden overflow-x-auto md:block"><table className="w-full border-collapse bg-white text-left"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Time</th><th className="px-4 py-3">Actor</th><th className="px-4 py-3">Student</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Action</th></tr></thead><tbody>{audit.rows.map((row)=><tr key={row.id} className="border-t align-top"><td className="px-4 py-3"><button title={new Date(row.created_at).toLocaleString()} onClick={()=>setExpanded(expanded===row.id?null:row.id)} className="min-h-12 text-sm text-slate-600">{relative(row.created_at)}</button></td><td className="px-4 py-3 text-sm">{row.actor_name||'Unknown'} <span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{row.actor_role||''}</span></td><td className="px-4 py-3 text-sm">{row.student_name||'—'}</td><td className="px-4 py-3 text-sm">{row.category||'—'}</td><td className="px-4 py-3"><button onClick={()=>setExpanded(expanded===row.id?null:row.id)} className="min-h-12 text-left text-sm">{row.action_summary}</button>{expanded===row.id&&<Diff row={row}/>}</td></tr>)}</tbody></table></div>
+ </>}
+ <div className="mt-5 flex justify-between"><button disabled={audit.page===0} onClick={()=>void audit.load(audit.page-1)} className="min-h-12 rounded-xl border px-4 text-sm font-semibold disabled:opacity-40">Previous</button><button disabled={!audit.hasMore} onClick={()=>void audit.load(audit.page+1)} className="min-h-12 rounded-xl border px-4 text-sm font-semibold disabled:opacity-40">Next / Load more</button></div>
+ </div></main>
+}
+function Diff({row}:{row:{old_value:Record<string,unknown>|null;new_value:Record<string,unknown>|null}}){
+ const changes=diffValues(row.old_value,row.new_value)
+ return <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-700">{changes.length===0?<p>No field changes.</p>:<dl className="space-y-2">{changes.map((change)=><div key={change.key}><dt className="font-semibold">{change.key}</dt><dd>Before: {change.before}</dd><dd>After: {change.after}</dd></div>)}</dl>}</div>
+}

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Organization, Profile } from '../types/database'
-import { canDeleteItem, canEditItem, describePermissions } from './permissions'
+import {
+  canDeleteItem,
+  canEditItem,
+  describePermissions,
+  summarizePermissions,
+  validatePermissions,
+} from './permissions'
 
 const item = {
   category: 'student_council',
@@ -38,6 +44,36 @@ describe('canEditItem and canDeleteItem', () => {
       }),
     ).toBe(true)
     expect(canDeleteItem(mayor)).toBe(true)
+  })
+
+  describe('Phase 3B permission helpers', () => {
+    it('validates the complete permissions shape', () => {
+      expect(validatePermissions({
+        categories: ['student_council', 'minor_org'],
+        orgs: ['org-1'],
+        can_edit_financial: true,
+        can_edit_requirements: false,
+      })).toBe(true)
+      expect(validatePermissions({
+        categories: ['student_council'],
+        orgs: [42],
+        can_edit_financial: true,
+        can_edit_requirements: true,
+      })).toBe(false)
+    })
+
+    it('summarizes permissions in plain language', () => {
+      expect(summarizePermissions({
+        categories: ['minor_org', 'class'],
+        orgs: ['science-org'],
+        can_edit_financial: true,
+        can_edit_requirements: false,
+      }, [{
+        id: 'science-org',
+        name: 'Science Society',
+        created_at: '2026-01-01',
+      }])).toBe('Can edit Class, Minor Orgs: Science Society; fees and penalties')
+    })
   })
 
   it('does not let a Student Council officer edit Class items', () => {

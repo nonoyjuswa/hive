@@ -82,7 +82,7 @@ async function fetchAdminDashboardData() {
 }
 
 export default function AdminDashboard() {
-  const { profile, isOfficer, signOut } = useAuth()
+  const { profile, isOfficer, isMayor, signOut } = useAuth()
   const navigate = useNavigate()
   const { toast, showToast, clearToast } = useToast()
   const [students, setStudents] = useState<AdminStudentSummary[]>([])
@@ -179,6 +179,17 @@ export default function AdminDashboard() {
           </div>
         </div>
       </header>
+      <nav aria-label="Admin sections" className="overflow-x-auto border-b border-slate-200 bg-white">
+        <div className="mx-auto flex min-w-max max-w-7xl gap-2 px-4 py-2 sm:px-6 lg:px-8">
+          <Link to="/admin" className="min-h-12 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">Students list</Link>
+          {isMayor && <>
+            <Link to="/admin/students" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Manage Students</Link>
+            <Link to="/admin/organizations" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Organizations</Link>
+            <Link to="/admin/officers" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Officers</Link>
+            <Link to="/admin/activity" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Activity</Link>
+          </>}
+        </div>
+      </nav>
 
       <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

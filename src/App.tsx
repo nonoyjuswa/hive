@@ -3,6 +3,10 @@ import PublicDashboard from './pages/PublicDashboard'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminStudentEditor from './pages/AdminStudentEditor'
+import AdminStudents from './pages/AdminStudents'
+import AdminOrganizations from './pages/AdminOrganizations'
+import AdminOfficers from './pages/AdminOfficers'
+import AdminActivity from './pages/AdminActivity'
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
 
 export default function App() {
@@ -29,6 +33,10 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/admin/students" element={<ProtectedRoute requireMayor><AdminStudents /></ProtectedRoute>} />
+        <Route path="/admin/organizations" element={<ProtectedRoute requireMayor><AdminOrganizations /></ProtectedRoute>} />
+        <Route path="/admin/officers" element={<ProtectedRoute requireMayor><AdminOfficers /></ProtectedRoute>} />
+        <Route path="/admin/activity" element={<ProtectedRoute requireMayor><AdminActivity /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
