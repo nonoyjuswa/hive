@@ -1,0 +1,95 @@
+// Shared TypeScript descriptions for the database tables used by React.
+export type UserRole = 'mayor' | 'officer'
+export type ClearanceCategory = 'student_council' | 'minor_org' | 'class'
+export type ItemType = 'fee' | 'penalty' | 'requirement'
+
+export interface ProfilePermissions {
+  categories: ClearanceCategory[]
+  orgs: string[]
+  can_edit_financial: boolean
+  can_edit_requirements: boolean
+}
+
+export interface Profile {
+  id: string
+  full_name: string | null
+  role: UserRole
+  permissions: ProfilePermissions
+  created_at: string
+}
+
+export interface Organization {
+  id: string
+  name: string
+  created_at: string
+}
+
+export interface Student {
+  id: string
+  student_number: string
+  full_name: string
+  is_active: boolean
+  created_at: string
+}
+
+export interface ClearanceItem {
+  id: string
+  student_id: string
+  category: ClearanceCategory
+  org_id: string | null
+  item_type: ItemType
+  title: string
+  description: string | null
+  amount: number
+  is_settled: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AuditLog {
+  id: string
+  actor_id: string | null
+  actor_name: string | null
+  actor_role: string | null
+  student_id: string | null
+  student_name: string | null
+  category: string | null
+  action_summary: string
+  old_value: Record<string, unknown> | null
+  new_value: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface PublicStudentSummary {
+  student_id: string
+  student_number: string
+  full_name: string
+  status: 'Cleared' | 'With Lackings'
+  items_remaining: number
+}
+
+export interface PublicClassProgress {
+  cleared_count: number
+  total_count: number
+  percent: number
+}
+
+export interface StudentBreakdownItem {
+  category: ClearanceCategory
+  org_id: string | null
+  org_name: string | null
+  title: string
+  description: string | null
+  amount: number
+  item_type: ItemType
+  is_settled: boolean
+}
+
+export interface StudentBreakdown {
+  student_id: string
+  student_number: string
+  full_name: string
+  status: 'Cleared' | 'With Lackings'
+  total_balance_due: number
+  items: StudentBreakdownItem[]
+}

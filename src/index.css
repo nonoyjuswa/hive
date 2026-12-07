@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* A clean, neutral base is enough for the Phase 1 placeholder screens. */
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.modal-sheet-in {
+  animation: modal-sheet-in 180ms ease-out;
+}
+
+@keyframes modal-sheet-in {
+  from {
+    opacity: 0.8;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 768px) {
+  .modal-sheet-in {
+    animation-name: modal-dialog-in;
+  }
+}
+
+@keyframes modal-dialog-in {
+  from {
+    opacity: 0.8;
+    transform: translateY(0.5rem) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-sheet-in {
+    animation: none;
+  }
+}

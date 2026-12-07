@@ -1,0 +1,79 @@
+# Phase 1 Setup Guide
+
+## 1. Create a Supabase project
+
+1. Open <https://supabase.com> and create a free account if needed.
+2. Choose **New project**.
+3. Select an organization, enter a project name, and choose a region close to the users.
+4. Create a database password and store it in a password manager. The database password is separate from the admin account password.
+
+## 2. Add the database schema
+
+1. In Supabase, open **SQL Editor**.
+2. Paste the complete contents of `supabase/schema.sql`.
+3. Select **Run**. If this is the first run, all tables, functions, policies, and triggers should be created.
+4. Optionally paste and run `supabase/seed.sql`. Its fake records are labeled for testing and should be deleted before real use.
+
+## 3. Find the browser API values
+
+1. Open **Project Settings**.
+2. Open **API**.
+3. Copy the **Project URL** and the key labeled **anon public**.
+4. Never copy, share, or commit the **service_role** key. It has administrator-level database access.
+
+## 4. Configure the Vite app
+
+1. In the project folder, copy `.env.example` to `.env`.
+2. Fill in:
+
+```text
+VITE_SUPABASE_URL=your-project-url
+VITE_SUPABASE_ANON_KEY=your-anon-public-key
+```
+
+3. Restart the terminal server with `npm run dev`.
+
+## 5. Create the first Mayor account
+
+1. Open **Authentication > Users**.
+2. Select **Add user** and create the Mayor with an email and password.
+3. Copy the new user's UUID from the Users table.
+4. In **SQL Editor**, replace the sample UUID and insert the matching profile:
+
+```sql
+insert into public.profiles (id, full_name, role, permissions)
+values (
+  'REPLACE-WITH-AUTH-USERS-UUID',
+  'Mayor Name',
+  'mayor',
+  '{}'::jsonb
+);
+```
+
+## 6. Disable public sign-ups
+
+1. Open **Authentication > Providers**.
+2. Find **Email**.
+3. Turn off public sign-ups or email signup, depending on the available setting.
+4. Administrators can still be created manually by the Mayor or through the dashboard later.
+
+## 7. Verify the security rules
+
+1. Run the manual checks in `supabase/tests.sql`.
+2. Confirm direct anon table reads fail or return no rows.
+3. Confirm public RPC calls return summaries rather than pesos or item details.
+4. Confirm an officer can change only items inside their category, organization, and item-type permissions.
+
+## 8. Deploy to GitHub Pages
+
+1. Ensure `vite.config.ts` contains `base: './'`.
+2. Make sure `.env` exists locally when running the deploy command.
+3. Run:
+
+```bash
+npm run deploy
+```
+
+4. In the GitHub repository, open **Settings > Pages**.
+5. Choose the **gh-pages** branch as the Pages source.
+6. Vite environment variables are baked into the browser build. For an Actions deployment, store the Supabase URL and anon key as build secrets and place them into `.env` before `npm run build`.
