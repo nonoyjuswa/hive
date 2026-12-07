@@ -1,32 +1,61 @@
-# React + TypeScript + Vite
+# Class Clearance Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Class Clearance Tracker helps a class monitor student clearance balances and remaining requirements. The public dashboard does not require a login. Mayors and scoped officers sign in to manage records.
 
-Currently, two official plugins are available:
+## Features by role
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Students and visitors:** search students, view status summaries, open student details, and refresh public results.
+- **Officers:** update only the categories, organizations, and item types assigned to them.
+- **Mayors:** manage students, organizations, officer access, imports and exports, and activity logs.
 
-## React Compiler
+## Tech stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19, TypeScript, Vite 8, Tailwind CSS 4
+- React Router `HashRouter` for GitHub Pages
+- Supabase Auth, Postgres, Row Level Security, and database functions
+- Vitest and Oxlint
 
-## Expanding the Oxlint configuration
+## Local setup
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Requirements: Node.js 22 or newer.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+git clone <your-repository-url>
+cd class-clearance
+npm ci
+cp .env.example .env
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Fill `.env` with your Supabase project URL and publishable/anon key only. Do not add a secret or service-role key.
+
+For Supabase setup, follow [the setup guide](docs/SETUP.md).
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the local development server |
+| `npm run lint` | Check TypeScript and React code |
+| `npm run test` | Run unit tests |
+| `npm run build` | Create a production build |
+| `npm run preview` | Preview the production build locally |
+| `npm run deploy` | Optional manual fallback deployment to GitHub Pages |
+
+GitHub Actions is the primary deployment path. The `deploy` script is only a manual fallback.
+
+## Folder map
+
+- `src/pages/` - public and admin screens
+- `src/components/` - reusable interface components
+- `src/hooks/` - Supabase data and mutation hooks
+- `src/contexts/` - authentication state
+- `src/utils/` - filtering and CSV helpers
+- `supabase/` - schema, migrations, sample data, tests, and verification SQL
+- `docs/` - setup and operations documentation
+
+## Documentation
+
+- [Setup and deployment](docs/SETUP.md)
+- [Mayor operations handbook](docs/OPERATIONS.md)
+- [Security model](docs/SECURITY.md)

@@ -1,5 +1,8 @@
 begin;
 
+-- This migration uses the same table privileges as the other admin migrations.
+grant select, insert, update, delete on table public.clearance_items to authenticated;
+
 -- Import a student master list. The function checks every row before any
 -- insert or update, so a bad row makes the whole import all-or-nothing.
 create or replace function public.import_students(
@@ -101,17 +104,17 @@ begin
             update public.students
             set full_name = v_name, is_active = true
             where id = v_existing.id;
-          end;
+          end if;
         else
           v_skipped := v_skipped + 1;
-        end;
+        end if;
       else
         v_inserted := v_inserted + 1;
         if not p_dry_run then
           insert into public.students(student_number, full_name, is_active)
           values(v_number, v_name, true);
-        end;
-      end;
+        end if;
+      end if;
     end loop;
   end if;
 
@@ -137,7 +140,7 @@ begin
     'errors', v_errors,
     'errors_truncated', v_errors_truncated
   );
-end;
+end if;
 $$;
 
 revoke execute on function public.import_students(jsonb, boolean, boolean) from public, anon;
@@ -267,7 +270,7 @@ begin
       if jsonb_array_length(v_errors) < 200 then
         v_errors := v_errors || jsonb_build_object('row', v_row_number, 'message', 'Amount cannot be negative');
       else v_errors_truncated := true; end if;
-    end;
+    end if;
     if v_item_type = 'requirement' and v_amount is distinct from 0 then
       if jsonb_array_length(v_errors) < 200 then
         v_errors := v_errors || jsonb_build_object('row', v_row_number, 'message', 'Requirements must have amount 0');

@@ -1,21 +1,31 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import PublicDashboard from './pages/PublicDashboard'
 import AdminLogin from './pages/AdminLogin'
-import AdminDashboard from './pages/AdminDashboard'
-import AdminStudentEditor from './pages/AdminStudentEditor'
-import AdminStudents from './pages/AdminStudents'
-import AdminOrganizations from './pages/AdminOrganizations'
-import AdminOfficers from './pages/AdminOfficers'
-import AdminActivity from './pages/AdminActivity'
-import AdminImportExport from './pages/AdminImportExport'
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
+const AdminStudentEditor = lazy(() => import('./pages/AdminStudentEditor'))
+const AdminStudents = lazy(() => import('./pages/AdminStudents'))
+const AdminOrganizations = lazy(() => import('./pages/AdminOrganizations'))
+const AdminOfficers = lazy(() => import('./pages/AdminOfficers'))
+const AdminActivity = lazy(() => import('./pages/AdminActivity'))
+const AdminImportExport = lazy(() => import('./pages/AdminImportExport'))
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
+
+function AdminLoading() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-semibold text-slate-600">
+      Loading...
+    </main>
+  )
+}
 
 export default function App() {
   return (
     // HashRouter keeps routes like /#/admin working on GitHub Pages,
     // where refreshing a server route can otherwise return a 404.
     <HashRouter>
-      <Routes>
+      <Suspense fallback={<AdminLoading />}>
+        <Routes>
         <Route path="/" element={<PublicDashboard />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route
@@ -40,7 +50,8 @@ export default function App() {
         <Route path="/admin/activity" element={<ProtectedRoute requireMayor><AdminActivity /></ProtectedRoute>} />
         <Route path="/admin/data" element={<ProtectedRoute requireMayor><AdminImportExport /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </HashRouter>
   )
 }

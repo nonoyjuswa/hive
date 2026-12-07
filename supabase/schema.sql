@@ -138,7 +138,7 @@ as $$
               and coalesce((p.permissions->>'can_edit_financial')::boolean, false))
           )
       )
-    end;
+    end if;
 $$;
 
 -- Automatically updates updated_at whenever an item changes.
@@ -511,6 +511,7 @@ revoke all on table public.audit_logs from authenticated;
 
 grant select on table public.profiles, public.organizations,
   public.students, public.clearance_items to authenticated;
+grant select, insert, update, delete on table public.clearance_items to authenticated;
 grant select on table public.audit_logs to authenticated;
 
 revoke all on function public.get_public_class_summary() from public;
@@ -877,17 +878,17 @@ begin
             update public.students
             set full_name = v_name, is_active = true
             where id = v_existing.id;
-          end;
+          end if;
         else
           v_skipped := v_skipped + 1;
-        end;
+        end if;
       else
         v_inserted := v_inserted + 1;
         if not p_dry_run then
           insert into public.students(student_number, full_name, is_active)
           values(v_number, v_name, true);
-        end;
-      end;
+        end if;
+      end if;
     end loop;
   end if;
 
@@ -1043,7 +1044,7 @@ begin
       if jsonb_array_length(v_errors) < 200 then
         v_errors := v_errors || jsonb_build_object('row', v_row_number, 'message', 'Amount cannot be negative');
       else v_errors_truncated := true; end if;
-    end;
+    end if;
     if v_item_type = 'requirement' and v_amount is distinct from 0 then
       if jsonb_array_length(v_errors) < 200 then
         v_errors := v_errors || jsonb_build_object('row', v_row_number, 'message', 'Requirements must have amount 0');

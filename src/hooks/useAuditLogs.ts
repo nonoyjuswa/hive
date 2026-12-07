@@ -29,6 +29,7 @@ export function useAuditLogs(filters:AuditFilters) {
     setRows((data ?? []) as AuditLogRow[])
     setCount(count ?? 0); setHasMore(from+25<(count ?? 0)); setPage(nextPage); setLoading(false)
   }, [filters])
+  // oxlint-disable-next-line react/set-state-in-effect
   useEffect(() => { void load(0) }, [load])
   return {rows,loading,error,count,hasMore,page,load}
 }

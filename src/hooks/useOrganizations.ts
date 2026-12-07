@@ -11,9 +11,10 @@ export function useOrganizations() {
   const load = useCallback(async () => {
     setLoading(true); setError(null)
     const { data, error } = await supabase.from('organizations').select('id,name,created_at').order('name')
-    if (error) { setError('Unable to load organizations.'); setLoading(false); return }
+    if (error) { console.error('Unable to load organizations:', error); setError('Unable to load organizations.'); setLoading(false); return }
     setOrganizations((data ?? []) as Organization[]); setLoading(false)
   }, [])
+  // oxlint-disable-next-line react/set-state-in-effect
   useEffect(() => { void load() }, [load])
 
   async function save(name:string, id?:string): Promise<MutationResult> {
@@ -22,6 +23,7 @@ export function useOrganizations() {
       : supabase.from('organizations').insert({ name }).select('*').maybeSingle()
     const { data, error } = await query
     if (error) {
+      console.error('Unable to save organization:', error)
       if (error.code === '23505') return { ok:false, error:'That organization name is already in use.' }
       return { ok:false, error:'The organization could not be saved.' }
     }
@@ -33,6 +35,7 @@ export function useOrganizations() {
   async function remove(id:string): Promise<MutationResult> {
     const { data, error } = await supabase.from('organizations').delete().eq('id', id).select('id').maybeSingle()
     if (error) {
+      console.error('Unable to delete organization:', error)
       if (error.code === '23503') return { ok:false, error:'This organization cannot be deleted because clearance items still reference it.' }
       return { ok:false, error:'The organization could not be deleted.' }
     }

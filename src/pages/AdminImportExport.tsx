@@ -18,6 +18,7 @@ export default function AdminImportExport() {
   const [exporting, setExporting] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  // oxlint-disable react-hooks/exhaustive-deps
   useEffect(() => {
     if (selectedFile) {
       void importFlow.loadFile(selectedFile, importFlow.importType)
@@ -27,7 +28,9 @@ export default function AdminImportExport() {
     importFlow.importType,
     importFlow.updateExisting,
     importFlow.createOrgs,
+    importFlow.loadFile,
   ])
+  // oxlint-enable react-hooks/exhaustive-deps
 
   function chooseFile(file: File | undefined) {
     if (!file) return

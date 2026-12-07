@@ -8,6 +8,7 @@ alter table public.audit_logs alter column student_name drop not null;
 grant insert, update, delete on table public.students to authenticated;
 grant insert, update, delete on table public.organizations to authenticated;
 grant select, insert, update, delete on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.clearance_items to authenticated;
 grant select on table public.audit_logs to authenticated;
 
 -- Mayor-only profile deletion policy.

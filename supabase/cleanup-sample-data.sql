@@ -1,0 +1,38 @@
+-- Run only if you used seed.sql. Check the preview SELECT first.
+-- This script removes the fixed UUID sample students and organizations.
+
+begin;
+
+select id, student_number, full_name
+from public.students
+where id in (
+  '20000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000002',
+  '20000000-0000-0000-0000-000000000003',
+  '20000000-0000-0000-0000-000000000004',
+  '20000000-0000-0000-0000-000000000005'
+);
+
+select id, name
+from public.organizations
+where id in (
+  '10000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-000000000002'
+);
+
+delete from public.students
+where id in (
+  '20000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000002',
+  '20000000-0000-0000-0000-000000000003',
+  '20000000-0000-0000-0000-000000000004',
+  '20000000-0000-0000-0000-000000000005'
+);
+
+delete from public.organizations
+where id in (
+  '10000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-000000000002'
+);
+
+commit;

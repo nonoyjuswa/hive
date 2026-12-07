@@ -1,4 +1,5 @@
--- SAMPLE DATA - delete before real use.
+-- SAMPLE DATA: Testing records only. Run seed.sql only in a disposable or
+-- test project. Delete these records before real use with cleanup-sample-data.sql.
 begin;
 
 insert into public.organizations(id, name) values

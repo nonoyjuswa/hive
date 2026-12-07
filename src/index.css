@@ -18,6 +18,32 @@ body.modal-open {
   overflow: hidden;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  font-size: 0.875rem;
+}
+
+button,
+a {
+  min-height: 44px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #94a3b8;
+  outline-offset: 2px;
+}
+
+.text-xs {
+  font-size: 0.875rem;
+}
+
 .modal-sheet-in {
   animation: modal-sheet-in 180ms ease-out;
 }

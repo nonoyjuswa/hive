@@ -170,10 +170,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (!error) return null
+      console.error('Unable to sign in:', error)
       const friendlyMessage =
         'Email or password is incorrect. Check your details and try again.'
       return friendlyMessage
-    } catch {
+    } catch (error) {
+      console.error('Unable to sign in:', error)
       const friendlyMessage = 'We couldn’t sign you in. Check your connection and try again.'
       return friendlyMessage
     }
@@ -188,7 +190,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       setMessage(null)
       return null
-    } catch {
+    } catch (error) {
+      console.error('Unable to sign out:', error)
       const friendlyMessage = 'We couldn’t sign you out. Please try again.'
       setMessage(friendlyMessage)
       return friendlyMessage
@@ -218,6 +221,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useAuth() {
   const value = useContext(AuthContext)
   if (!value) throw new Error('useAuth must be used inside AuthProvider')

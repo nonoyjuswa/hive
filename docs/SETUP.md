@@ -144,3 +144,29 @@ Recommended order:
 2. Add organizations on the **Organizations** page, or enable **Create missing organizations** while importing clearance items.
 3. Import **Clearance items** after the students and organizations exist.
 4. Review the import and item activity on the **Activity** page.
+
+## Going live
+
+1. Create a repository on GitHub and push this project to its `main` branch.
+2. Open **Settings > Secrets and variables > Actions** and add these repository secrets:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+   - Use the Supabase project URL and publishable/anon key; never add a secret or service-role key.
+3. Open **Settings > Pages** and set **Source** to **GitHub Actions**.
+4. Push to `main` or start **Deploy to GitHub Pages** manually from the Actions tab.
+5. The live URL normally has this format:
+
+```text
+https://<github-user>.github.io/<repository-name>/
+```
+
+6. In Supabase, open **Authentication > URL Configuration**.
+7. Set **Site URL** to the live GitHub Pages URL, including the repository path.
+8. Add the live URL to **Redirect URLs** as well.
+9. Run `supabase/verify-live.sql` in the Supabase SQL Editor after deployment.
+
+GitHub Pages deployment uses GitHub Actions. `npm run deploy` remains available only as a manual fallback.
+
+### Removing sample data
+
+If you ran `supabase/seed.sql`, open `supabase/cleanup-sample-data.sql` in the SQL Editor. The file intentionally prints the sample records first. Review the preview, then run the cleanup statements.
