@@ -1,0 +1,5 @@
+student_number,category,organization,item_type,title,description,amount,is_settled
+2026-0001,student_council,,fee,Student council fee,"Annual council dues, semester 1","₱1,250.50",paid
+2026-0001,minor_org,Debate Club,requirement,Submit consent form,,0,done
+2026-0002,class,,penalty,Late report fee,,250.00,unpaid
+2026-0002,minor_org,Science Society,fee,Lab shirt fee,,800,yes

@@ -7,6 +7,7 @@ import AdminStudents from './pages/AdminStudents'
 import AdminOrganizations from './pages/AdminOrganizations'
 import AdminOfficers from './pages/AdminOfficers'
 import AdminActivity from './pages/AdminActivity'
+import AdminImportExport from './pages/AdminImportExport'
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/admin/organizations" element={<ProtectedRoute requireMayor><AdminOrganizations /></ProtectedRoute>} />
         <Route path="/admin/officers" element={<ProtectedRoute requireMayor><AdminOfficers /></ProtectedRoute>} />
         <Route path="/admin/activity" element={<ProtectedRoute requireMayor><AdminActivity /></ProtectedRoute>} />
+        <Route path="/admin/data" element={<ProtectedRoute requireMayor><AdminImportExport /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>

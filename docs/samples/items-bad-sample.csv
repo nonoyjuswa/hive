@@ -1,0 +1,7 @@
+student_number,category,organization,item_type,title,description,amount,is_settled
+NOT-A-STUDENT,class,,fee,Unknown student fee,,100,yes
+2026-0001,class,,fee,Negative amount fee,,-10,no
+2026-0001,minor_org,,requirement,Missing organization,,,maybe
+2026-0001,unknown_org,,penalty,Unknown category,,50,no
+2026-0001,class,,fee,Invalid status,,100,unknown
+2026-0001,class,,requirement,Requirement with amount,,25,yes

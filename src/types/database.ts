@@ -107,3 +107,37 @@ export interface StudentBreakdown {
   total_balance_due: number
   items: StudentBreakdownItem[]
 }
+
+export interface ImportError {
+  row: number
+  message: string
+}
+
+export interface ImportResult {
+  ok: boolean
+  dry_run: boolean
+  inserted: number
+  updated: number
+  skipped: number
+  errors: ImportError[]
+  errors_truncated?: boolean
+  orgs_created?: number
+}
+
+export interface StudentImportRow {
+  row: number
+  student_number: string
+  full_name: string
+}
+
+export interface ClearanceItemImportRow {
+  row: number
+  student_number: string
+  category: ClearanceCategory
+  organization: string
+  item_type: ItemType
+  title: string
+  description: string
+  amount: number
+  is_settled: boolean
+}

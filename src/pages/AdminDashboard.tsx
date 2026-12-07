@@ -16,6 +16,7 @@ import { formatPeso } from '../utils/currency'
 import { describePermissions } from '../utils/permissions'
 import { filterStudents, type StudentStatusFilter } from '../utils/filterStudents'
 import { useToast } from '../hooks/useToast'
+import { calculateStudentStatus } from '../utils/status'
 
 interface AdminStudentSummary extends PublicStudentSummary {
   total_balance_due: number
@@ -73,7 +74,7 @@ async function fetchAdminDashboardData() {
         student_id: student.id,
         student_number: student.student_number,
         full_name: student.full_name,
-        status: itemsRemaining === 0 ? 'Cleared' as const : 'With Lackings' as const,
+        status: calculateStudentStatus(itemsRemaining),
         items_remaining: itemsRemaining,
         total_balance_due: totalBalanceDue,
       }
@@ -187,6 +188,7 @@ export default function AdminDashboard() {
             <Link to="/admin/organizations" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Organizations</Link>
             <Link to="/admin/officers" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Officers</Link>
             <Link to="/admin/activity" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Activity</Link>
+            <Link to="/admin/data" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Import / Export</Link>
           </>}
         </div>
       </nav>

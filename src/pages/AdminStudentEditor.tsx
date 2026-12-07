@@ -25,6 +25,7 @@ import type {
 } from '../types/database'
 import { formatPeso } from '../utils/currency'
 import { canDeleteItem, canEditItem } from '../utils/permissions'
+import { calculateStudentStatus } from '../utils/status'
 
 const categories: { value: ClearanceCategory; label: string }[] = [
   { value: 'student_council', label: 'Student Council' },
@@ -231,7 +232,7 @@ export default function AdminStudentEditor() {
         (item.item_type === 'fee' || item.item_type === 'penalty'),
     )
     .reduce((sum, item) => sum + Number(item.amount), 0)
-  const status = unsettledCount === 0 ? 'Cleared' : 'With Lackings'
+  const status = calculateStudentStatus(unsettledCount)
   const mayorCanDelete = canDeleteItem(profile)
 
   const availableOrganizations = useMemo(() => {

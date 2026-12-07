@@ -133,3 +133,14 @@ npm run deploy
 4. In the GitHub repository, open **Settings > Pages**.
 5. Choose the **gh-pages** branch as the Pages source.
 6. Vite environment variables are baked into the browser build. For an Actions deployment, store the Supabase URL and anon key as build secrets and place them into `.env` before `npm run build`.
+
+## Migrating from Google Sheets
+
+Use the Mayor-only **Import / Export** page for CSV work. In Google Sheets choose **File > Download > Comma Separated Values (.csv)** and keep exactly one header row.
+
+Recommended order:
+
+1. Import **Students** first. This creates the names and student numbers used by later item imports.
+2. Add organizations on the **Organizations** page, or enable **Create missing organizations** while importing clearance items.
+3. Import **Clearance items** after the students and organizations exist.
+4. Review the import and item activity on the **Activity** page.
