@@ -1,7 +1,9 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import PublicDashboard from './pages/PublicDashboard'
 import AdminLogin from './pages/AdminLogin'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminStudentEditor from './pages/AdminStudentEditor'
+import { ProtectedRoute } from './components/admin/ProtectedRoute'
 
 export default function App() {
   return (
@@ -11,7 +13,23 @@ export default function App() {
       <Routes>
         <Route path="/" element={<PublicDashboard />} />
         <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/admin" element={<AdminDashboard />} />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/student/:studentId"
+          element={
+            <ProtectedRoute>
+              <AdminStudentEditor />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
   )

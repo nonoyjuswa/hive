@@ -57,6 +57,62 @@ values (
 3. Turn off public sign-ups or email signup, depending on the available setting.
 4. Administrators can still be created manually by the Mayor or through the dashboard later.
 
+## Creating test officers
+
+Create each test user first under **Authentication > Users > Add user**, then copy the new auth user's UUID. These snippets create or update only that user's profile. Run them in the **SQL Editor** as the project owner.
+
+### Student Council officer
+
+This account can edit Student Council fees and penalties, but not requirements:
+
+```sql
+insert into public.profiles (id, full_name, role, permissions)
+values (
+  'REPLACE-WITH-AUTH-USER-UUID',
+  'Student Council Test Officer',
+  'officer',
+  '{
+    "categories": ["student_council"],
+    "orgs": [],
+    "can_edit_financial": true,
+    "can_edit_requirements": false
+  }'::jsonb
+)
+on conflict (id) do update
+set full_name = excluded.full_name,
+    role = excluded.role,
+    permissions = excluded.permissions;
+```
+
+### Minor organization officer
+
+First find the organization UUID in the SQL Editor:
+
+```sql
+select id, name from public.organizations order by name;
+```
+
+Then insert the officer profile, replacing both UUID values. The `orgs` permission contains the chosen organization's UUID as a JSON string:
+
+```sql
+insert into public.profiles (id, full_name, role, permissions)
+values (
+  'REPLACE-WITH-AUTH-USER-UUID',
+  'Organization Test Officer',
+  'officer',
+  jsonb_build_object(
+    'categories', jsonb_build_array('minor_org'),
+    'orgs', jsonb_build_array('REPLACE-WITH-ORGANIZATION-UUID'),
+    'can_edit_financial', true,
+    'can_edit_requirements', false
+  )
+)
+on conflict (id) do update
+set full_name = excluded.full_name,
+    role = excluded.role,
+    permissions = excluded.permissions;
+```
+
 ## 7. Verify the security rules
 
 1. Run the manual checks in `supabase/tests.sql`.

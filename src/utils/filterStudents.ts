@@ -6,11 +6,11 @@ function normalize(value: string) {
   return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 }
 
-export function filterStudents(
-  students: PublicStudentSummary[],
+export function filterStudents<T extends PublicStudentSummary>(
+  students: T[],
   query: string,
   status: StudentStatusFilter,
-): PublicStudentSummary[] {
+): T[] {
   const normalizedQuery = normalize(query)
 
   return students
