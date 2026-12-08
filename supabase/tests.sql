@@ -77,3 +77,19 @@ select 'anon get_student_breakdown denied' as check_name,
 
 -- Five failures lock the key. The sixth lookup must return locked.
 -- select public.lookup_student('<student-number>', '<wrong-last-name>', null);
+
+-- Phase 5A verification: task and source-link exposure.
+select 'anon get_source_links allowed' as check_name,
+       has_function_privilege('anon', 'public.get_source_links()', 'EXECUTE') as allowed;
+
+select 'anon create_task denied' as check_name,
+       has_function_privilege('anon', 'public.create_task(public.clearance_category,uuid,public.item_type,text,text,numeric,date,jsonb,text,uuid[])', 'EXECUTE') as allowed;
+
+select 'anon update_task denied' as check_name,
+       has_function_privilege('anon', 'public.update_task(uuid,text,text,numeric,date,jsonb)', 'EXECUTE') as allowed;
+
+select 'CCISC has no organization' as check_name,
+       not exists(select 1 from public.organizations where lower(trim(name)) = 'ccisc') as passed;
+
+select 'Every clearance item has a task' as check_name,
+       not exists(select 1 from public.clearance_items where task_id is null) as passed;
