@@ -28,6 +28,9 @@ export interface Student {
   id: string
   student_number: string
   full_name: string
+  last_name: string
+  first_name: string
+  student_type: 'regular' | 'irregular'
   is_active: boolean
   created_at: string
 }
@@ -127,7 +130,9 @@ export interface ImportResult {
 export interface StudentImportRow {
   row: number
   student_number: string
-  full_name: string
+  last_name: string
+  first_name: string
+  student_type: 'regular' | 'irregular'
 }
 
 export interface ClearanceItemImportRow {
@@ -140,4 +145,27 @@ export interface ClearanceItemImportRow {
   description: string
   amount: number
   is_settled: boolean
+}
+
+export interface LookupItem {
+  category: ClearanceCategory
+  org_name: string | null
+  title: string
+  description: string | null
+  amount: number
+  item_type: ItemType
+  is_settled: boolean
+}
+
+export interface StudentLookupResult {
+  ok: true
+  student: {
+    student_number: string
+    full_name: string
+    status: 'Cleared' | 'With Lackings'
+    has_pin: boolean
+  }
+  total_balance_due: number
+  items: LookupItem[]
+  last_updated: string | null
 }

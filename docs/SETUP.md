@@ -13,6 +13,7 @@
 2. Paste the complete contents of `supabase/schema.sql`.
 3. Select **Run**. If this is the first run, all tables, functions, policies, and triggers should be created.
 4. Optionally paste and run `supabase/seed.sql`. Its fake records are labeled for testing and should be deleted before real use.
+5. After `supabase/schema.sql`, run `supabase/migrations/phase4a.sql` in the Supabase SQL Editor. This migration replaces the import functions and removes the public list functions.
 
 ## 3. Find the browser API values
 

@@ -42,10 +42,10 @@ export default function AdminImportExport() {
       downloadCsv(
         'students-template.csv',
         toCsv(
-          ['student_number', 'full_name'],
+          ['student_number', 'last_name', 'first_name', 'student_type'],
           [
-            ['2026-0001', 'Dela Cruz, Juan'],
-            ['2026-0002', 'María Santos'],
+            ['2026-0001', 'Dela Cruz', 'Juan', 'regular'],
+            ['2026-0002', 'Santos', 'María', 'irregular'],
           ],
         ),
       )

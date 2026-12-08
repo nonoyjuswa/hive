@@ -1,10 +1,10 @@
 import { CheckCircle2 } from 'lucide-react'
-import type { ClassProgress } from '../../hooks/usePublicSummary'
+import type { PublicClassProgress } from '../../types/database'
 
 export function ClassProgressCard({
   progress,
 }: {
-  progress: ClassProgress | null
+  progress: PublicClassProgress | null
 }) {
   const cleared = progress?.cleared_count ?? 0
   const total = progress?.total_count ?? 0

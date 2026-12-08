@@ -76,7 +76,7 @@ export function useAdminStudent(
         const [studentResult, itemResult, organizationResult] = await Promise.all([
           supabase
             .from('students')
-            .select('id, student_number, full_name, is_active, created_at')
+            .select('id, student_number, full_name, last_name, first_name, student_type, is_active, created_at')
             .eq('id', activeStudentId)
             .maybeSingle(),
           supabase

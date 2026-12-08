@@ -57,3 +57,23 @@ select 'anon list_officers denied' as check_name,
 -- update public.audit_logs set action_summary = 'tampered';
 -- delete from public.audit_logs;
 -- insert into public.audit_logs(action_summary) values ('tampered');
+
+-- Phase 4A lookup security checks.
+select 'anon students select denied' as check_name,
+       has_table_privilege('anon', 'public.students', 'SELECT') as allowed;
+
+select 'anon get_public_class_summary denied' as check_name,
+       has_function_privilege('anon', 'public.get_public_class_summary()', 'EXECUTE') as allowed;
+
+select 'anon get_student_breakdown denied' as check_name,
+       has_function_privilege('anon', 'public.get_student_breakdown(uuid)', 'EXECUTE') as allowed;
+
+-- Replace values below with a real active student's details.
+-- Wrong last name must return not_found and must not reveal whether the number exists.
+-- select public.lookup_student('<student-number>', '<wrong-last-name>', null);
+
+-- For a student with a PIN, no PIN must return pin_required.
+-- select public.lookup_student('<student-number>', '<real-last-name>', null);
+
+-- Five failures lock the key. The sixth lookup must return locked.
+-- select public.lookup_student('<student-number>', '<wrong-last-name>', null);

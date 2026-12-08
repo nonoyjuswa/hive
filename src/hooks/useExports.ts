@@ -25,7 +25,7 @@ export function useExports() {
       fetchPaged<Student>((from, to) =>
         supabase
           .from('students')
-          .select('id, student_number, full_name, is_active, created_at')
+          .select('id, student_number, full_name, last_name, first_name, student_type, is_active, created_at')
           .eq('is_active', true)
           .order('full_name', { ascending: true })
           .range(from, to),
@@ -100,7 +100,7 @@ export function useExports() {
   async function exportLackingsDetail(): Promise<number> {
     const [students, items, organizations] = await Promise.all([
       fetchPaged<Student>((from, to) =>
-        supabase.from('students').select('id, student_number, full_name, is_active, created_at').eq('is_active', true).order('full_name').range(from, to),
+        supabase.from('students').select('id, student_number, full_name, last_name, first_name, student_type, is_active, created_at').eq('is_active', true).order('full_name').range(from, to),
       ),
       fetchPaged<ClearanceItem>((from, to) =>
         supabase.from('clearance_items').select('*').eq('is_settled', false).range(from, to),
@@ -136,7 +136,7 @@ export function useExports() {
   async function exportAllItems(): Promise<number> {
     const [students, items, organizations] = await Promise.all([
       fetchPaged<Student>((from, to) =>
-        supabase.from('students').select('id, student_number, full_name, is_active, created_at').eq('is_active', true).range(from, to),
+        supabase.from('students').select('id, student_number, full_name, last_name, first_name, student_type, is_active, created_at').eq('is_active', true).range(from, to),
       ),
       fetchPaged<ClearanceItem>((from, to) =>
         supabase.from('clearance_items').select('*').range(from, to),

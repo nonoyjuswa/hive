@@ -30,6 +30,11 @@ function normalizeHeader(header: string): string {
     paid: 'is_settled',
     done: 'is_settled',
     status: 'is_settled',
+    surname: 'last_name',
+    lastname: 'last_name',
+    family_name: 'last_name',
+    firstname: 'first_name',
+    given_name: 'first_name',
     item: 'title',
     item_name: 'title',
   }
@@ -66,13 +71,20 @@ export async function parseCsvFile(
 
   const headers = (parsed.meta.fields ?? []).map(normalizeHeader)
   const required = importType === 'students'
-    ? ['student_number', 'full_name']
+    ? ['student_number']
     : importType === 'items'
       ? ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled']
-      : ['student_number', 'full_name', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled']
+      : ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled']
   const missingHeaders = required.filter((header) =>
     !headers.includes(header),
   )
+  if (importType === 'students') {
+    const hasSplitNames = headers.includes('last_name') && headers.includes('first_name')
+    const hasFullName = headers.includes('full_name')
+    if (!hasSplitNames && !hasFullName) {
+      missingHeaders.push('last_name and first_name (or full_name)')
+    }
+  }
 
   // Papa does not expose physical start-line data for every row. A simple
   // sequential line number is correct for normal Sheets exports and quoted

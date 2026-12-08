@@ -13,7 +13,7 @@ export function useStudentsAdmin() {
   const load = useCallback(async () => {
     setLoading(true); setError(null)
     const { data, error } = await supabase.from('students')
-      .select('id, student_number, full_name, is_active, created_at')
+      .select('id, student_number, full_name, last_name, first_name, student_type, is_active, created_at')
       .order('full_name', { ascending: true })
     if (error) { console.error(error); setError('Unable to load students.'); setLoading(false); return }
     setStudents((data ?? []) as Student[]); setLoading(false)
@@ -21,8 +21,15 @@ export function useStudentsAdmin() {
   // oxlint-disable-next-line react/set-state-in-effect
   useEffect(() => { void load() }, [load])
 
-  async function add(full_name: string, student_number: string): Promise<MutationResult> {
-    const { data, error } = await supabase.from('students').insert({ full_name, student_number }).select('*').maybeSingle()
+  async function add(lastName: string, firstName: string, studentNumber: string, studentType: 'regular' | 'irregular'): Promise<MutationResult> {
+    const fullName = `${lastName}, ${firstName}`
+    const { data, error } = await supabase.from('students').insert({
+      full_name: fullName,
+      student_number: studentNumber,
+      last_name: lastName,
+      first_name: firstName,
+      student_type: studentType,
+    }).select('*').maybeSingle()
     if (error) {
       console.error('Unable to add student:', error)
       if (error.code === '23505') return { ok:false, error:'That student number is already in use. Choose a different number.' }
@@ -33,8 +40,15 @@ export function useStudentsAdmin() {
     setStudents((items) => [...items, data as Student].sort((a,b) => a.full_name.localeCompare(b.full_name)))
     return { ok:true, error:null }
   }
-  async function edit(id: string, full_name: string, student_number: string): Promise<MutationResult> {
-    const { data, error } = await supabase.from('students').update({ full_name, student_number }).eq('id', id).select('*').maybeSingle()
+  async function edit(id: string, lastName: string, firstName: string, studentNumber: string, studentType: 'regular' | 'irregular'): Promise<MutationResult> {
+    const fullName = `${lastName}, ${firstName}`
+    const { data, error } = await supabase.from('students').update({
+      full_name: fullName,
+      student_number: studentNumber,
+      last_name: lastName,
+      first_name: firstName,
+      student_type: studentType,
+    }).eq('id', id).select('*').maybeSingle()
     if (error) {
       console.error('Unable to update student:', error)
       if (error.code === '23505') return { ok:false, error:'That student number is already in use.' }
@@ -58,5 +72,14 @@ export function useStudentsAdmin() {
     setStudents((items) => items.filter((item) => item.id !== id))
     return { ok:true, error:null }
   }
-  return { students, loading, error, load, add, edit, setArchived, remove }
+  async function resetPin(id: string): Promise<MutationResult> {
+    const { data, error } = await supabase.rpc('admin_reset_pin', { p_student_id: id })
+    if (error) {
+      console.error('Unable to reset student PIN:', error)
+      return { ok: false, error: 'The PIN could not be reset.' }
+    }
+    const result = data as { ok?: boolean } | null
+    return result?.ok ? { ok: true, error: null } : { ok: false, error: 'The PIN could not be reset.' }
+  }
+  return { students, loading, error, load, add, edit, setArchived, remove, resetPin }
 }

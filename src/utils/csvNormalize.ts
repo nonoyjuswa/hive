@@ -11,7 +11,9 @@ export interface CsvError {
 export interface StudentCsvRow {
   row: number
   student_number: string
-  full_name: string
+  last_name: string
+  first_name: string
+  student_type: 'regular' | 'irregular'
 }
 
 export interface ItemCsvRow {
@@ -79,12 +81,32 @@ export function buildStudentRows(
   rows.forEach((row, index) => {
     const rowNumber = lineNumbers[index] ?? index + 2
     const studentNumber = String(row.student_number ?? '').trim()
+    let lastName = String(row.last_name ?? '').trim()
+    let firstName = String(row.first_name ?? '').trim()
     const fullName = String(row.full_name ?? '').trim()
+    if ((!lastName || !firstName) && fullName.includes(',')) {
+      const comma = fullName.indexOf(',')
+      lastName = lastName || fullName.slice(0, comma).trim()
+      firstName = firstName || fullName.slice(comma + 1).trim()
+    }
+    const studentType = String(row.student_type ?? 'regular').trim().toLowerCase()
+    const normalizedType = studentType === 'irregular' ? 'irregular' : 'regular'
     if (!studentNumber) errors.push({ row: rowNumber, message: 'Student number is required' })
-    if (!fullName) errors.push({ row: rowNumber, message: 'Full name is required' })
+    if (!lastName) errors.push({ row: rowNumber, message: 'Last name is required' })
+    if (!firstName) errors.push({ row: rowNumber, message: 'First name is required' })
     if (studentNumber.length > 40) errors.push({ row: rowNumber, message: 'Student number must be 40 characters or fewer' })
-    if (fullName.length > 150) errors.push({ row: rowNumber, message: 'Full name must be 150 characters or fewer' })
-    payload.push({ row: rowNumber, student_number: studentNumber, full_name: fullName })
+    if (lastName.length > 80) errors.push({ row: rowNumber, message: 'Last name must be 80 characters or fewer' })
+    if (firstName.length > 80) errors.push({ row: rowNumber, message: 'First name must be 80 characters or fewer' })
+    if (studentType && studentType !== 'regular' && studentType !== 'irregular') {
+      errors.push({ row: rowNumber, message: 'Student type must be regular or irregular' })
+    }
+    payload.push({
+      row: rowNumber,
+      student_number: studentNumber,
+      last_name: lastName,
+      first_name: firstName,
+      student_type: normalizedType,
+    })
   })
   return { payload, errors }
 }
