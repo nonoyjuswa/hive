@@ -187,4 +187,46 @@ export interface StudentLookupResult {
   total_balance_due: number
   items: LookupItem[]
   last_updated: string | null
+  penalty?: StudentPenalty | null
+}
+
+export interface PenaltyTierItem {
+  sort: number
+  item_name: string
+  qty: number
+  unit_price: number
+  detail: string | null
+}
+
+export interface PenaltyTier {
+  id: string
+  option: 'individual' | 'group'
+  min_penalties: number
+  max_penalties: number | null
+  items: PenaltyTierItem[]
+}
+
+export interface StudentPenalty {
+  absences: number
+  u_week: number
+  general_assembly: number
+  alt_tab: number
+  voting_done: boolean
+  designs_prep_done: boolean
+  designs_setup_done: boolean
+  total_penalties: number
+  imported_at: string
+}
+
+export interface PenaltyImportRow {
+  row: number
+  last_name: string
+  first_name: string
+  absences: number
+  u_week: number
+  general_assembly: number
+  alt_tab: number
+  voting_done: boolean
+  designs_prep_done: boolean
+  designs_setup_done: boolean
 }

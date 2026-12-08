@@ -2,6 +2,7 @@ import type {
   ClearanceCategory,
   ItemType,
   ItemStatus,
+  PenaltyImportRow,
 } from '../types/database'
 import { parseStatusAlias } from './itemStatus'
 
@@ -178,6 +179,56 @@ export function buildItemRows(
       note,
       receipt_ref: receiptRef,
       paid_on: paidOn,
+    })
+  })
+  return { payload, errors }
+}
+
+export function buildPenaltyRows(
+  rows: Array<Record<string, string>>,
+  lineNumbers: number[],
+): { payload: PenaltyImportRow[]; errors: CsvError[] } {
+  const payload: PenaltyImportRow[] = []
+  const errors: CsvError[] = []
+  rows.forEach((row, index) => {
+    const rowNumber = lineNumbers[index] ?? index + 2
+    const lastName = String(row.last_name ?? '').trim()
+    const firstName = String(row.first_name ?? '').trim()
+    const absences = Number.parseInt(String(row.absences ?? ''), 10)
+    const uWeek = Number.parseInt(String(row.u_week ?? ''), 10)
+    const generalAssembly = Number.parseInt(String(row.general_assembly ?? ''), 10)
+    const altTab = Number.parseInt(String(row.alt_tab ?? ''), 10)
+    const votingDone = parseBoolean(row.voting_done)
+    const prepDone = parseBoolean(row.designs_prep_done)
+    const setupDone = parseBoolean(row.designs_setup_done)
+
+    if (!lastName) errors.push({ row: rowNumber, message: 'Last name is required' })
+    if (!firstName) errors.push({ row: rowNumber, message: 'First name is required' })
+    if (![absences, uWeek, generalAssembly, altTab].every(Number.isInteger)) {
+      errors.push({ row: rowNumber, message: 'Absence counts must be whole numbers' })
+    }
+    if ([absences, uWeek, generalAssembly, altTab].some((value) => value < 0)) {
+      errors.push({ row: rowNumber, message: 'Negative numbers are not allowed' })
+    }
+    if (Number.isInteger(absences) && Number.isInteger(uWeek) && Number.isInteger(generalAssembly) && Number.isInteger(altTab)
+      && absences !== uWeek + generalAssembly + altTab) {
+      errors.push({ row: rowNumber, message: 'Absences must equal U-Week plus General Assembly plus Alt+Tab' })
+    }
+    if ([votingDone, prepDone, setupDone].includes(null)) {
+      errors.push({ row: rowNumber, message: 'Penalty task fields must use yes/no, true/false, or 1/0' })
+    }
+
+    payload.push({
+      row: rowNumber,
+      last_name: lastName,
+      first_name: firstName,
+      absences: Number.isFinite(absences) ? absences : 0,
+      u_week: Number.isFinite(uWeek) ? uWeek : 0,
+      general_assembly: Number.isFinite(generalAssembly) ? generalAssembly : 0,
+      alt_tab: Number.isFinite(altTab) ? altTab : 0,
+      voting_done: votingDone ?? false,
+      designs_prep_done: prepDone ?? false,
+      designs_setup_done: setupDone ?? false,
     })
   })
   return { payload, errors }

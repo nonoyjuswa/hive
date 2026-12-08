@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildStudentRows, normalizeCategory, normalizeItemType, parseAmount, parseBoolean } from './csvNormalize'
+import { buildPenaltyRows, buildStudentRows, normalizeCategory, normalizeItemType, parseAmount, parseBoolean } from './csvNormalize'
 
 describe('CSV normalization', () => {
   it('normalizes category aliases', () => {
@@ -41,5 +41,17 @@ describe('CSV normalization', () => {
       first_name: 'Maria',
       student_type: 'irregular',
     })
+  })
+  it('builds CSS penalty rows and validates absences', () => {
+      const result = buildPenaltyRows([
+        { last_name: 'Dela Cruz', first_name: 'Juan', absences: '3', u_week: '1', general_assembly: '1', alt_tab: '1', voting_done: 'yes', designs_prep_done: 'no', designs_setup_done: '1' },
+      ], [2])
+      expect(result.errors).toEqual([])
+      expect(result.payload[0]).toMatchObject({ absences: 3, u_week: 1, voting_done: true, designs_prep_done: false })
+
+      const invalid = buildPenaltyRows([
+        { last_name: 'Santos', first_name: 'Maria', absences: '3', u_week: '1', general_assembly: '1', alt_tab: '0', voting_done: 'yes', designs_prep_done: 'no', designs_setup_done: 'no' },
+      ], [3])
+      expect(invalid.errors[0].message).toContain('Absences')
   })
 })

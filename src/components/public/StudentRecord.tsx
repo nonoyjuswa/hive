@@ -5,6 +5,7 @@ import { formatPeso } from '../../utils/currency'
 import { StatusBadge } from '../ui/StatusBadge'
 import { PinDialog } from './PinDialog'
 import { ItemStatusCapsule } from '../ui/ItemStatusCapsule'
+import { PenaltyBreakdown } from './PenaltyBreakdown'
 
 interface StudentRecordProps {
   result: StudentLookupResult
@@ -100,6 +101,7 @@ export function StudentRecord({
           </section>
         ))}
         {result.items.length === 0 && <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">No clearance items recorded.</p>}
+        {result.penalty && <PenaltyBreakdown penalty={result.penalty} />}
         <p className="text-xs text-slate-500">
           Last updated {result.last_updated ? new Date(result.last_updated).toLocaleString() : 'Not available'}
         </p>

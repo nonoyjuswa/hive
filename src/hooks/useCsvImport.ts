@@ -5,9 +5,10 @@ import type {
   ImportError,
   ImportResult,
   StudentImportRow,
+  PenaltyImportRow,
 } from '../types/database'
 import { parseCsvFile, type CsvImportType } from '../utils/csvParse'
-import { buildItemRows, buildStudentRows } from '../utils/csvNormalize'
+import { buildItemRows, buildPenaltyRows, buildStudentRows } from '../utils/csvNormalize'
 
 export type CsvImportState =
   | 'idle'
@@ -23,7 +24,7 @@ export function useCsvImport() {
   const [state, setState] = useState<CsvImportState>('idle')
   const [rows, setRows] = useState<Array<Record<string, string>>>([])
   const [lineNumbers, setLineNumbers] = useState<number[]>([])
-  const [payload, setPayload] = useState<StudentImportRow[] | ClearanceItemImportRow[]>([])
+  const [payload, setPayload] = useState<StudentImportRow[] | ClearanceItemImportRow[] | PenaltyImportRow[]>([])
   const [errors, setErrors] = useState<ImportError[]>([])
   const [dryResult, setDryResult] = useState<ImportResult | null>(null)
   const [finalResult, setFinalResult] = useState<ImportResult | null>(null)
@@ -53,7 +54,9 @@ export function useCsvImport() {
       const parsed = await parseCsvFile(file, type)
       const normalized = type === 'students'
         ? buildStudentRows(parsed.rows, parsed.fileLineNumbers)
-        : buildItemRows(parsed.rows, parsed.fileLineNumbers)
+        : type === 'items'
+          ? buildItemRows(parsed.rows, parsed.fileLineNumbers)
+          : buildPenaltyRows(parsed.rows, parsed.fileLineNumbers)
       setRows(parsed.rows)
       setLineNumbers(parsed.fileLineNumbers)
       setPayload(normalized.payload)
@@ -66,17 +69,24 @@ export function useCsvImport() {
 
       const rpcName = type === 'students'
         ? 'import_students'
-        : 'import_clearance_items'
+        : type === 'items'
+          ? 'import_clearance_items'
+          : 'import_penalties'
       const rpcArgs = type === 'students'
         ? {
             p_rows: normalized.payload,
             p_dry_run: true,
             p_update_existing: updateExisting,
           }
-        : {
+        : type === 'items'
+          ? {
             p_rows: normalized.payload,
             p_dry_run: true,
             p_create_orgs: createOrgs,
+          }
+          : {
+            p_rows: normalized.payload,
+            p_dry_run: true,
           }
       const { data, error } = await supabase.rpc(rpcName, rpcArgs)
       if (error) throw error
@@ -107,17 +117,24 @@ export function useCsvImport() {
     try {
       const rpcName = importType === 'students'
         ? 'import_students'
-        : 'import_clearance_items'
+        : importType === 'items'
+          ? 'import_clearance_items'
+          : 'import_penalties'
       const rpcArgs = importType === 'students'
         ? {
             p_rows: payload,
             p_dry_run: false,
             p_update_existing: updateExisting,
           }
-        : {
+        : importType === 'items'
+          ? {
             p_rows: payload,
             p_dry_run: false,
             p_create_orgs: createOrgs,
+          }
+          : {
+            p_rows: payload,
+            p_dry_run: false,
           }
       const { data, error } = await supabase.rpc(rpcName, rpcArgs)
       if (error) throw error
