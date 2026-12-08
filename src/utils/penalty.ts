@@ -26,11 +26,18 @@ export function groupComparison(tiers: PenaltyTier[], counts: number[]) {
   const combined = counts.reduce((sum, count) => sum + count, 0)
   if (combined < 3) return null
 
-  const individualTotal = counts.reduce(
-    (sum, count) => sum + individualCost(tiers, count),
+  const individualTiers = counts.map((count) => (
+    count === 0 ? null : findTier(tiers, 'individual', count)
+  ))
+  if (individualTiers.some((tier, index) => counts[index] > 0 && tier === null)) return null
+  const groupTier = findTier(tiers, 'group', combined)
+  if (!groupTier) return null
+
+  const individualTotal = individualTiers.reduce(
+    (sum, tier) => sum + tierCost(tier),
     0,
   )
-  const groupCost = tierCost(findTier(tiers, 'group', combined))
+  const groupCost = tierCost(groupTier)
   return {
     combined,
     individualTotal,

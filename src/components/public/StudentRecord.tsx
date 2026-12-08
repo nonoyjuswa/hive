@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { KeyRound, RefreshCw, X } from 'lucide-react'
-import type { LookupItem, StudentLookupResult } from '../../types/database'
+import type { LookupItem, SourceLink, StudentLookupResult } from '../../types/database'
 import { formatPeso } from '../../utils/currency'
 import { StatusBadge } from '../ui/StatusBadge'
 import { PinDialog } from './PinDialog'
 import { ItemStatusCapsule } from '../ui/ItemStatusCapsule'
+import { StatusLegend } from '../ui/StatusLegend'
 import { PenaltyBreakdown } from './PenaltyBreakdown'
 import { ReportDialog } from './ReportDialog'
+import { levelLabel } from '../../utils/levels'
 
 interface StudentRecordProps {
   result: StudentLookupResult
+  sourceLinks: SourceLink[]
   studentNumber: string
   lastName: string
   pin: string
@@ -22,6 +25,7 @@ const itemTypeLabels = {
   fee: 'Fees',
   penalty: 'Penalties',
   requirement: 'Requirements',
+  other: 'Other items',
 } as const
 
 function ItemCard({ item }: { item: LookupItem }) {
@@ -29,19 +33,35 @@ function ItemCard({ item }: { item: LookupItem }) {
     <article className="rounded-xl border border-slate-200 p-3.5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          <p className="mb-1 text-xs font-medium text-slate-500">{item.source_label}</p>
           <h5 className="font-medium text-slate-900">{item.title}</h5>
           {item.description && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-600">{item.description}</p>}
         </div>
-        <ItemStatusCapsule status={item.status} itemType={item.item_type} />
+        <ItemStatusCapsule status={item.status} />
       </div>
       {item.item_type !== 'requirement' && (
         <p className="mt-3 text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(item.amount))}</p>
       )}
+      {item.due_date && <p className="mt-2 text-xs text-slate-500">Due {new Date(`${item.due_date}T00:00:00`).toLocaleDateString()}</p>}
       {item.note && <p className="mt-2 text-sm text-slate-600">{item.note}</p>}
-      {item.status === 'complete' && (item.receipt_ref || item.paid_on || item.receipt_amount != null) && (
+      {item.status.key === 'complete' && (item.receipt_ref || item.paid_on || item.receipt_amount != null) && (
         <p className="mt-2 text-xs text-slate-500">
           Receipt: {[item.receipt_ref, item.paid_on, item.receipt_amount != null ? formatPeso(Number(item.receipt_amount)) : null].filter(Boolean).join(' · ')}
         </p>
+      )}
+      {(item.task_links.length > 0 || item.link) && (
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+          {item.task_links.map((reference) => (
+            <a key={`${reference.label}-${reference.url}`} href={reference.url} target="_blank" rel="noreferrer" className="min-h-11 inline-flex items-center text-sm font-medium text-blue-800 underline">
+              {reference.label}
+            </a>
+          ))}
+          {item.link && (
+            <a href={item.link} target="_blank" rel="noreferrer" className="min-h-11 inline-flex items-center text-sm font-medium text-blue-800 underline">
+              Assignment reference
+            </a>
+          )}
+        </div>
       )}
     </article>
   )
@@ -49,6 +69,7 @@ function ItemCard({ item }: { item: LookupItem }) {
 
 export function StudentRecord({
   result,
+  sourceLinks,
   studentNumber,
   lastName,
   pin,
@@ -59,12 +80,7 @@ export function StudentRecord({
   const [pinOpen, setPinOpen] = useState(false)
   const [hasPin, setHasPin] = useState(result.student.has_pin)
   const [reportTarget, setReportTarget] = useState<{ itemId: string | null; title?: string } | null>(null)
-  const organizations = new Map<string, LookupItem[]>()
-
-  result.items.forEach((item) => {
-    const name = item.org_name ?? 'Class clearance'
-    organizations.set(name, [...(organizations.get(name) ?? []), item])
-  })
+  const categories = [...new Set(result.items.map((item) => item.category))]
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -83,38 +99,49 @@ export function StudentRecord({
           <p className="text-sm font-medium text-slate-300">Total Balance Due</p>
           <p className="mt-1 text-3xl font-semibold tabular-nums">{formatPeso(Number(result.total_balance_due))}</p>
         </div>
-        <div className="flex flex-wrap gap-2" aria-label="Item status legend">
-          <ItemStatusCapsule status="complete" itemType="requirement" />
-          <ItemStatusCapsule status="lacking" itemType="requirement" />
-          <ItemStatusCapsule status="pending" itemType="requirement" />
-          <ItemStatusCapsule status="exempt" itemType="requirement" />
-        </div>
-        {[...organizations.entries()].map(([organization, items]) => (
-          <section key={organization} className="space-y-4">
-            <h3 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">{organization}</h3>
-            {(Object.keys(itemTypeLabels) as Array<keyof typeof itemTypeLabels>).map((itemType) => {
-              const grouped = items.filter((item) => item.item_type === itemType)
-              if (!grouped.length) return null
-              return (
-                <div key={itemType} className="space-y-2.5">
-                  <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{itemTypeLabels[itemType]}</h4>
-                  {grouped.map((item, index) => (
-                    <div key={`${item.title}-${index}`}>
-                      <ItemCard item={item} />
-                      <button
-                        type="button"
-                        onClick={() => setReportTarget({ itemId: item.id ?? null, title: item.title })}
-                        className="min-h-11 px-2 text-sm font-medium text-slate-700 underline"
-                      >
-                        Report this item
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )
-            })}
-          </section>
-        ))}
+        <StatusLegend statuses={result.legend} />
+        {categories.map((category) => {
+          const categoryItems = result.items.filter((item) => item.category === category)
+          const organizations = [...new Set(categoryItems.map((item) => item.org_name ?? ''))]
+          return (
+            <section key={category} className="space-y-4">
+              <h3 className="border-b border-slate-200 pb-2 text-sm font-semibold text-slate-800">
+                {sourceLinks.find((link) => link.category === category)?.url ? (
+                  <a href={sourceLinks.find((link) => link.category === category)?.url ?? undefined} target="_blank" rel="noreferrer" className="underline">{levelLabel(category)}</a>
+                ) : levelLabel(category)}
+              </h3>
+              {organizations.map((organization) => {
+                const items = categoryItems.filter((item) => (item.org_name ?? '') === organization)
+                return (
+                  <section key={`${category}-${organization || 'none'}`} className="space-y-3">
+                    {organization && <h4 className="text-sm font-medium text-slate-700">{organization}</h4>}
+                    {(Object.keys(itemTypeLabels) as Array<keyof typeof itemTypeLabels>).map((itemType) => {
+                      const grouped = items.filter((item) => item.item_type === itemType)
+                      if (!grouped.length) return null
+                      return (
+                        <div key={itemType} className="space-y-2.5">
+                          <h5 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{itemTypeLabels[itemType]}</h5>
+                          {grouped.map((item, index) => (
+                            <div key={`${item.id}-${index}`}>
+                              <ItemCard item={item} />
+                              <button
+                                type="button"
+                                onClick={() => setReportTarget({ itemId: item.id ?? null, title: item.title })}
+                                className="min-h-11 px-2 text-sm font-medium text-slate-700 underline"
+                              >
+                                Report this item
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    })}
+                  </section>
+                )
+              })}
+            </section>
+          )
+        })}
         {result.items.length === 0 && <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">No clearance items recorded.</p>}
         {result.penalty && <PenaltyBreakdown penalty={result.penalty} />}
         <p className="text-xs text-slate-500">

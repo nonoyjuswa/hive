@@ -5,10 +5,9 @@ import type {
   ImportError,
   ImportResult,
   StudentImportRow,
-  PenaltyImportRow,
 } from '../types/database'
 import { parseCsvFile, type CsvImportType } from '../utils/csvParse'
-import { buildItemRows, buildPenaltyRows, buildStudentRows } from '../utils/csvNormalize'
+import { buildItemRows, buildStudentRows } from '../utils/csvNormalize'
 
 export type CsvImportState =
   | 'idle'
@@ -24,7 +23,7 @@ export function useCsvImport() {
   const [state, setState] = useState<CsvImportState>('idle')
   const [rows, setRows] = useState<Array<Record<string, string>>>([])
   const [lineNumbers, setLineNumbers] = useState<number[]>([])
-  const [payload, setPayload] = useState<StudentImportRow[] | ClearanceItemImportRow[] | PenaltyImportRow[]>([])
+  const [payload, setPayload] = useState<StudentImportRow[] | ClearanceItemImportRow[]>([])
   const [errors, setErrors] = useState<ImportError[]>([])
   const [dryResult, setDryResult] = useState<ImportResult | null>(null)
   const [finalResult, setFinalResult] = useState<ImportResult | null>(null)
@@ -54,9 +53,7 @@ export function useCsvImport() {
       const parsed = await parseCsvFile(file, type)
       const normalized = type === 'students'
         ? buildStudentRows(parsed.rows, parsed.fileLineNumbers)
-        : type === 'items'
-          ? buildItemRows(parsed.rows, parsed.fileLineNumbers)
-          : buildPenaltyRows(parsed.rows, parsed.fileLineNumbers)
+        : buildItemRows(parsed.rows, parsed.fileLineNumbers)
       setRows(parsed.rows)
       setLineNumbers(parsed.fileLineNumbers)
       setPayload(normalized.payload)
@@ -67,11 +64,7 @@ export function useCsvImport() {
       }))
       const clientErrors = [...missingErrors, ...normalized.errors]
 
-      const rpcName = type === 'students'
-        ? 'import_students'
-        : type === 'items'
-          ? 'import_clearance_items'
-          : 'import_penalties'
+      const rpcName = type === 'students' ? 'import_students' : 'import_clearance_items'
       const rpcArgs = type === 'students'
         ? {
             p_rows: normalized.payload,
@@ -115,11 +108,7 @@ export function useCsvImport() {
     setIsSubmitting(true)
     setState('importing')
     try {
-      const rpcName = importType === 'students'
-        ? 'import_students'
-        : importType === 'items'
-          ? 'import_clearance_items'
-          : 'import_penalties'
+      const rpcName = importType === 'students' ? 'import_students' : 'import_clearance_items'
       const rpcArgs = importType === 'students'
         ? {
             p_rows: payload,

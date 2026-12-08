@@ -7,21 +7,28 @@ Class Clearance Tracker provides a private per-student clearance lookup, CSS pen
 - **Students:** look up only their own record using student number and last name, with an optional PIN.
 - **Students:** view item status, notes, receipts, and CSS penalty estimates; submit mistake reports and anonymous system reviews.
 - **Visitors:** view aggregate class progress without access to a public student list.
-- **Officers:** update only the categories, organizations, and item types assigned to them.
-- **Mayors:** manage students, organizations, officer access, requirement boards, reports, imports and exports, and activity logs.
+- **Officers:** update only the categories, organizations, and item types assigned to them; review assignments in task boards and the follow-up list.
+- **Mayors:** manage students, organizations, officers, tasks, statuses, reports, imports and exports, and activity logs.
+
+## Clearance hierarchy and tasks
+
+Clearance is organized into **Student Council (CCISC)**, **Organization (CSS)**, and **Class (BSCS 4B)**. A task defines shared requirements or financial items, and each student has a linked assignment with its own status, note, and reference link. Task boards show assignments by status; optional statuses are enabled per task, while task-only statuses stay scoped to one task. Statuses carry their own color, definition, clearance-blocking behavior, and follow-up flag.
 
 ## Screenshots
 
-Placeholder: add screenshots of the public private-lookup page, CSS penalty breakdown, Requirement Board, and Mayor reports page after launch.
+Placeholder: add screenshots of the public private-lookup page, CSS penalty breakdown, task board, and Mayor reports page after launch.
 
 ## Launch checklist
 
-1. Run Supabase migrations `phase4a.sql`, `phase4b.sql`, `phase4c.sql`, and `phase4d.sql` in order.
+1. Back up Supabase and export the Students list and All items before migrations. Run Phase 5A's `phase5a_enum.sql` alone, then `phase5a.sql`, `phase5b.sql`, and `phase5c.sql` in order. Stop after each migration until its verification succeeds.
 2. Delete sample students and clearance items from `supabase/seed.sql` before importing real records.
-3. Import the master student list, set student types, import clearance items, then import CSS penalties.
+3. Import the master student list, set student types, import clearance items, then create tasks and student assignments.
 4. Link the Treasurer as an officer with financial scope from the Officers page.
-5. Add the official URLs in `src/config/links.ts` and redeploy.
-6. On a phone, test lookup, PIN set/remove, mistake report, and refresh.
+5. Import penalties from the Mayor's **CSS penalties** page. Review the dry-run, confirm the filename, then compare five random students with the official sheet. Penalty imports replace previous penalty records.
+6. Set official organization URLs in Supabase's `source_links` table and the penalty sheet URL in **CSS penalties** settings.
+7. Before deployment, run the task acceptance checks: create an all-student task for 49 students, edit its amount, add a student and confirm assignment, drag a card, bulk-move five cards on a phone, and export Follow-up for “Paid - Not on SC list”.
+8. On a phone, test lookup, PIN set/remove, mistake report, and refresh.
+9. After manual checks and penalty-sheet comparisons pass, deploy using the project workflow or `npm run deploy`.
 
 ## Tech stack
 
@@ -74,3 +81,4 @@ GitHub Actions is the primary deployment path. The `deploy` script is only a man
 - [Setup and deployment](docs/SETUP.md)
 - [Mayor operations handbook](docs/OPERATIONS.md)
 - [Security model](docs/SECURITY.md)
+- [Fake penalty template sample](docs/samples/penalties-template-sample.csv)

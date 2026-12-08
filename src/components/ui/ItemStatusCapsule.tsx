@@ -1,19 +1,30 @@
-import { CheckCircle2, CircleDashed, Clock3, MinusCircle } from 'lucide-react'
-import type { ItemStatus, ItemType } from '../../types/database'
-import { statusLabel, statusTokens } from '../../utils/itemStatus'
+import type { ClearanceStatus, ItemType } from '../../types/database'
+import { statusPalette } from '../../utils/statusPalette'
 
-export function ItemStatusCapsule({ status, itemType }: { status: ItemStatus; itemType: ItemType }) {
-  const Icon = status === 'complete'
-    ? CheckCircle2
-    : status === 'pending'
-      ? Clock3
-      : status === 'exempt'
-        ? MinusCircle
-        : CircleDashed
+type StatusDisplay = Pick<ClearanceStatus, 'name' | 'color'>
+
+const legacyStatuses: Record<string, StatusDisplay> = {
+  complete: { name: 'Complete', color: 'green' },
+  lacking: { name: 'Lacking', color: 'red' },
+  pending: { name: 'Pending', color: 'yellow' },
+  exempt: { name: 'Exempt', color: 'gray' },
+}
+
+export function ItemStatusCapsule({
+  status,
+}: {
+  status: StatusDisplay | string
+  itemType?: ItemType
+}) {
+  const display = typeof status === 'string'
+    ? legacyStatuses[status] ?? { name: status, color: 'gray' as const }
+    : status
+  const { classes, Icon } = statusPalette(display.color)
+
   return (
-    <span className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold ${statusTokens(status)}`}>
-      <Icon aria-hidden="true" size={13} />
-      {statusLabel(status, itemType)}
+    <span className={`inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold ${classes}`}>
+      <Icon aria-hidden="true" size={14} />
+      {display.name}
     </span>
   )
 }

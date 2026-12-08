@@ -124,6 +124,27 @@ describe('canEditItem and canDeleteItem', () => {
     ).toBe(true)
   })
 
+  it('treats a positive-amount other item as financial', () => {
+    const officer = profile('officer', {
+      categories: ['student_council'],
+      orgs: [],
+      can_edit_financial: false,
+      can_edit_requirements: true,
+    })
+    expect(canEditItem(officer, {
+      category: 'student_council',
+      org_id: null,
+      item_type: 'other',
+      amount: 25,
+    })).toBe(false)
+    expect(canEditItem(officer, {
+      category: 'student_council',
+      org_id: null,
+      item_type: 'other',
+      amount: 0,
+    })).toBe(true)
+  })
+
   it('does not grant an officer any permissions from an empty permissions object', () => {
     const officer = profile('officer', {} as Profile['permissions'])
     expect(canEditItem(officer, item)).toBe(false)

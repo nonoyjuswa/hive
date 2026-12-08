@@ -10,6 +10,7 @@ export interface ItemPermissionScope {
   category: ClearanceCategory
   org_id: string | null
   item_type: ItemType
+  amount?: number | null
 }
 
 const categoryLabels: Record<ClearanceCategory, string> = {
@@ -35,7 +36,11 @@ export function canEditItem(
     return false
   }
 
-  if (item.item_type === 'requirement') {
+  const isFinancial =
+    item.item_type === 'fee' ||
+    item.item_type === 'penalty' ||
+    Number(item.amount ?? 0) > 0
+  if (!isFinancial) {
     return permissions.can_edit_requirements === true
   }
   return permissions.can_edit_financial === true

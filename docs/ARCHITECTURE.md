@@ -18,15 +18,19 @@ PINs are stored as bcrypt hashes in `student_pins`. Failed lookups are counted b
 
 Mistake reports use the same identity verification before recording a report and may optionally reference one of that student's own clearance items. System reviews are anonymous. Direct anonymous access to the report and review tables is denied; public submissions use narrowly scoped RPC functions.
 
-## Clearance statuses and CSS penalties
+## Tasks, assignments, and statuses
 
-Clearance items use four states: `complete`, `lacking`, `pending`, and `exempt`. Only `lacking` and `pending` block clearance; the database trigger synchronizes the compatibility `is_settled` field for existing status calculations. Exempt items require a note. Completing financial items is still controlled by the existing Mayor/financial-officer RLS scope.
+Tasks define reusable clearance work and each student's clearance item is an assignment linked to one task. Tasks are grouped by Student Council, organization, and class level. Administrators manage tasks from the Tasks page; assignment status changes are made on a task board or from a student's assignment list.
 
-CSS penalty records keep absence counts by event and three offset-task flags. `total_penalties` is calculated as the greater of zero and absences minus completed offsets. Public penalty tiers expose only the configured purchasing breakdowns and estimates; the private imported penalty records remain protected by RLS. Group estimates compare up to five members and require at least three combined penalties.
+Statuses are database records with a display name, color, definition, and clearance/follow-up behavior. Core statuses are shared, optional statuses are enabled per task, and task-only statuses are scoped to one task. Database triggers validate that an assignment can use its status, require notes when configured, and synchronize the compatibility `is_settled` field from `blocks_clearance`. Assignment status changes are audited. Public lookup returns status metadata and task reference links without granting direct public access to student or clearance-item tables.
+
+## CSS penalties
+
+Penalty records store 18 attendance cells grouped into configurable events, three offset-task flags, and a source filename. Triggers derive event absence counts and `total_penalties`; tier and cost estimates are read from `penalty_tiers`, so they are not duplicated on student records. The Mayor's import RPC validates a full file before replacing the prior records and synchronizes the CSS penalty task assignments. RLS keeps imported records and filenames private; the public lookup returns only the matched student's event counts, offset states, totals, and official sheet URL. Group estimates compare up to five people and require at least three combined penalties.
 
 ## No public student list
 
-The public list and student-breakdown functions were removed in Phase 4A. Anon access is limited to aggregate progress and the scoped RPC functions for lookup, PIN management, reports, reviews, and penalty tiers. Public components must not query student or clearance-item tables directly.
+The public list and student-breakdown functions were removed in Phase 4A. Anon access is limited to aggregate progress and the scoped RPC functions for lookup, PIN management, source links, reports, reviews, and penalty tiers. Public components must not query student or clearance-item tables directly.
 
 ## Important folders
 

@@ -1,6 +1,6 @@
 import Papa from 'papaparse'
 
-export type CsvImportType = 'students' | 'items' | 'penalties'
+export type CsvImportType = 'students' | 'items'
 
 export interface ParsedCsv {
   rows: Array<Record<string, string>>
@@ -73,9 +73,7 @@ export async function parseCsvFile(
     ? ['student_number']
     : importType === 'items'
       ? ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled']
-      : importType === 'penalties'
-        ? ['last_name', 'first_name', 'absences', 'u_week', 'general_assembly', 'alt_tab']
-        : ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled']
+      : []
   const missingHeaders = required.filter((header) =>
     !headers.includes(header),
   )

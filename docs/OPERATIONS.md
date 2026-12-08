@@ -23,6 +23,22 @@ Use unique, consistent student numbers. They are used for CSV imports.
 
 Open **Officers**, choose **Edit scopes**, and select the categories, organizations, and item-type permissions the officer needs. Save only after reviewing the list. Mayors keep full access.
 
+## Add and manage tasks
+
+1. Open **Tasks** and select **Add Task**.
+2. Choose a clearance level, type tag, title, and optional amount, due date, instructions, and reference links.
+3. Choose all students, regular students, irregular students, or a searched list of selected students.
+4. Open the task board to review assignments by status. Editing shared task details updates its assignments; the audience is fixed after creation.
+5. To change one assignment, open its card. Notes are required for statuses configured to require a note. Officers can only edit assignments within their assigned scopes.
+
+Tasks are grouped under Student Council (CCISC), Organization (CSS), and Class (BSCS 4B). A task appears in the default Tasks list without exposing student names.
+
+## Statuses and follow-up
+
+On a task board, the Mayor can enable shared optional statuses or create a task-only status. Status definitions explain whether a status blocks clearance or needs follow-up. A status used by an assignment cannot be disabled or deleted.
+
+Open **Follow-up** to filter by follow-up status, task, or student. The list can copy names or export the filtered assignments as CSV. Use the dashboard's per-status counters to open a pre-filtered follow-up list.
+
 ## Archive at semester end
 
 At the end of a semester:
@@ -37,6 +53,20 @@ At the end of a semester:
 Use **Import / Export** for CSV work. Import students before importing clearance items. For clearance item imports, add organizations first or allow the import to create missing organizations. Review the preview and import summary before confirming.
 
 Export **All items** and the **Students** list for reporting or backup. Open exported files only through approved spreadsheet tools.
+
+## Import CSS penalties
+
+1. Back up Supabase and export **All items** and **Students** before a replacement import.
+2. Keep the private roster export at `data/penalties-4b-template.csv`; `data/` is Git-ignored. Never commit the class file.
+3. Open **CSS penalties** as Mayor. Download the template for the exact 18 attendance columns, or upload the raw sheet export and map its rows and columns.
+4. Confirm the event-to-session assignments are correct. A session must belong to exactly one event. Save changed settings before previewing.
+5. Review the dry-run, especially any unmatched or ambiguous names, the computed totals, and the number of records that will be removed.
+6. Confirm only when the file is the complete, current list. A real import replaces prior penalty records and synchronizes the CSS penalty assignments.
+7. Compare at least five random student breakdowns with the official sheet. Costs are estimates from the current tier settings.
+
+Blank attendance cells count as present; `0` means present and `1` means absent. Offset text counts as done unless it begins with `not`, `no`, `n/a`, `false`, `0`, `-`, or `undone`.
+
+The sample at [`samples/penalties-template-sample.csv`](./samples/penalties-template-sample.csv) contains fake data only.
 
 ## Monthly backups
 

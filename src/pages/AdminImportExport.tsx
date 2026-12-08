@@ -49,7 +49,7 @@ export default function AdminImportExport() {
           ],
         ),
       )
-    } else if (importFlow.importType === 'items') {
+    } else {
       downloadCsv(
         'clearance-items-template.csv',
         toCsv(
@@ -57,17 +57,6 @@ export default function AdminImportExport() {
           [
             ['2026-0001', 'student_council', '', 'fee', 'Organization fee', 'Annual student council fee', 250, 'no', 'lacking', '', '', ''],
             ['2026-0001', 'minor_org', 'Debate Club', 'requirement', 'Submit consent form', '', 0, 'yes', 'complete', 'Submitted', '', ''],
-          ],
-        ),
-      )
-    } else {
-      downloadCsv(
-        'css-penalties-template.csv',
-        toCsv(
-          ['row','last_name','first_name','absences','u_week','general_assembly','alt_tab','voting_done','designs_prep_done','designs_setup_done'],
-          [
-            [2,'Dela Cruz','Juan',3,1,1,1,'yes','no','yes'],
-            [3,'Santos','María',0,0,0,0,'no','no','no'],
           ],
         ),
       )
@@ -179,27 +168,15 @@ export default function AdminImportExport() {
                       <span className="mt-1 block text-xs leading-5 text-slate-600">Import fees, penalties, and requirements after students.</span>
                     </span>
                   </label>
-                  <label className={`flex min-h-24 cursor-pointer items-start gap-3 rounded-xl border p-4 ${importFlow.importType === 'penalties' ? 'border-slate-950 ring-2 ring-slate-950/10' : 'border-slate-200'}`}>
-                    <input
-                      type="radio"
-                      name="import-type"
-                      checked={importFlow.importType === 'penalties'}
-                      onChange={() => {
-                        importFlow.reset()
-                        setSelectedFile(null)
-                        importFlow.setUpdateExisting(false)
-                        importFlow.setCreateOrgs(false)
-                        importFlow.setImportType('penalties')
-                      }}
-                      className="mt-1 size-5"
-                    />
-                    <span>
-                      <strong className="block text-sm">CSS penalties</strong>
-                      <span className="mt-1 block text-xs leading-5 text-slate-600">Export the 4B sheet using the clean penalty format.</span>
-                    </span>
-                  </label>
                 </div>
               </fieldset>
+              <Link to="/admin/penalties" className="mt-3 flex min-h-20 items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 hover:bg-amber-100">
+                <span>
+                  <strong className="block text-sm text-amber-950">CSS penalties</strong>
+                  <span className="mt-1 block text-xs leading-5 text-amber-900">Use the penalty import wizard for the updated 18-session format.</span>
+                </span>
+                <span aria-hidden="true" className="text-sm font-semibold text-amber-950">Open →</span>
+              </Link>
 
               <div className="mt-5">
                 <p className="text-sm font-semibold text-slate-900">2. Download template</p>
@@ -236,13 +213,11 @@ export default function AdminImportExport() {
                     <input type="checkbox" checked={importFlow.updateExisting} onChange={(event) => importFlow.setUpdateExisting(event.target.checked)} className="mt-0.5 size-5" />
                     <span className="text-sm"><strong>Update existing names</strong><span className="block text-xs leading-5 text-slate-600">Existing student numbers will also become active and receive the CSV name.</span></span>
                   </label>
-                ) : importFlow.importType === 'items' ? (
+                ) : (
                   <label className="mt-3 flex min-h-12 items-start gap-3 rounded-xl border border-slate-200 p-3">
                     <input type="checkbox" checked={importFlow.createOrgs} onChange={(event) => importFlow.setCreateOrgs(event.target.checked)} className="mt-0.5 size-5" />
                     <span className="text-sm"><strong>Create missing organizations</strong><span className="block text-xs leading-5 text-slate-600">Unknown minor organizations in the CSV will be added automatically.</span></span>
                   </label>
-                ) : (
-                  <p className="mt-3 text-xs leading-5 text-slate-600">Penalty imports are all-or-nothing and do not create organizations.</p>
                 )}
               </fieldset>
 

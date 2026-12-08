@@ -17,7 +17,10 @@ export function usePenaltyTiers() {
           pendingRequest = null
           return tiers
         },
-      )
+      ).catch((error: unknown) => {
+        pendingRequest = null
+        throw error
+      })
     }
     return await pendingRequest
   }, [])

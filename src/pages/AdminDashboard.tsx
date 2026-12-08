@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Toast } from '../components/admin/Toast'
 import { SearchFilterBar } from '../components/public/SearchFilterBar'
 import { StatusBadge } from '../components/ui/StatusBadge'
+import { ItemStatusCapsule } from '../components/ui/ItemStatusCapsule'
 import { useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import type {
@@ -11,6 +12,7 @@ import type {
   Organization,
   PublicStudentSummary,
   Student,
+  StatusColor,
 } from '../types/database'
 import { formatPeso } from '../utils/currency'
 import { describePermissions } from '../utils/permissions'
@@ -22,9 +24,17 @@ interface AdminStudentSummary extends PublicStudentSummary {
   total_balance_due: number
 }
 
+interface FollowUpStatusCount {
+  id: string
+  key: string
+  name: string
+  color: StatusColor
+  count: number
+}
+
 async function fetchAdminDashboardData() {
   // These authenticated reads are protected by the database's RLS policies.
-  const [studentResult, itemResult, organizationResult] = await Promise.all([
+  const [studentResult, itemResult, organizationResult, statusResult] = await Promise.all([
     supabase
       .from('students')
       .select('id, student_number, full_name, is_active, created_at')
@@ -32,22 +42,28 @@ async function fetchAdminDashboardData() {
       .order('full_name', { ascending: true }),
     supabase
       .from('clearance_items')
-      .select('student_id, item_type, amount, is_settled'),
+      .select('student_id, item_type, amount, is_settled, status_id, status'),
     supabase
       .from('organizations')
       .select('id, name, created_at')
       .order('name', { ascending: true }),
+    supabase.from('statuses').select('id,key,name,color').eq('is_active', true).eq('needs_follow_up', true).order('sort'),
   ])
 
   if (studentResult.error) throw studentResult.error
   if (itemResult.error) throw itemResult.error
   if (organizationResult.error) throw organizationResult.error
+  if (statusResult.error) throw statusResult.error
 
   const activeStudents = (studentResult.data ?? []) as Student[]
   const items = (itemResult.data ?? []) as Pick<
     ClearanceItem,
-    'student_id' | 'item_type' | 'amount' | 'is_settled'
+    'student_id' | 'item_type' | 'amount' | 'is_settled' | 'status_id' | 'status'
   >[]
+  const followUpStatuses: FollowUpStatusCount[] = (statusResult.data ?? []).map((status) => ({
+    ...status,
+    count: items.filter((item) => item.status_id === status.id).length,
+  }))
   const itemsByStudent = new Map<string, typeof items>()
   for (const item of items) {
     const studentItems = itemsByStudent.get(item.student_id) ?? []
@@ -57,6 +73,7 @@ async function fetchAdminDashboardData() {
 
   return {
     organizations: (organizationResult.data ?? []) as Organization[],
+    followUpStatuses,
     students: activeStudents.map((student) => {
       const studentItems = itemsByStudent.get(student.id) ?? []
       const itemsRemaining = studentItems.filter(
@@ -65,8 +82,7 @@ async function fetchAdminDashboardData() {
       const totalBalanceDue = studentItems
         .filter(
           (item) =>
-            !item.is_settled &&
-            (item.item_type === 'fee' || item.item_type === 'penalty'),
+            item.status === 'lacking',
         )
         .reduce((sum, item) => sum + Number(item.amount), 0)
 
@@ -88,6 +104,7 @@ export default function AdminDashboard() {
   const { toast, showToast, clearToast } = useToast()
   const [students, setStudents] = useState<AdminStudentSummary[]>([])
   const [organizations, setOrganizations] = useState<Organization[]>([])
+  const [followUpStatuses, setFollowUpStatuses] = useState<FollowUpStatusCount[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -99,6 +116,7 @@ export default function AdminDashboard() {
     try {
       const result = await fetchAdminDashboardData()
       setOrganizations(result.organizations)
+      setFollowUpStatuses(result.followUpStatuses)
       setStudents(result.students)
     } catch (caughtError) {
       console.error('Unable to load admin dashboard students:', caughtError)
@@ -118,6 +136,7 @@ export default function AdminDashboard() {
         const result = await fetchAdminDashboardData()
         if (cancelled) return
         setOrganizations(result.organizations)
+        setFollowUpStatuses(result.followUpStatuses)
         setStudents(result.students)
       } catch (caughtError) {
         console.error('Unable to load admin dashboard students:', caughtError)
@@ -152,6 +171,7 @@ export default function AdminDashboard() {
   }
 
   const permissionDescription = describePermissions(profile, organizations)
+  const followUpCount = followUpStatuses.reduce((total, status) => total + status.count, 0)
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-slate-50">
@@ -183,13 +203,15 @@ export default function AdminDashboard() {
       <nav aria-label="Admin sections" className="overflow-x-auto border-b border-slate-200 bg-white">
         <div className="mx-auto flex min-w-max max-w-7xl gap-2 px-4 py-2 sm:px-6 lg:px-8">
           <Link to="/admin" className="min-h-12 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">Students list</Link>
-          <Link to="/admin/board" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Requirement board</Link>
+          <Link to="/admin/tasks" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Tasks</Link>
+          <Link to="/admin/followup" className="flex min-h-12 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Follow-up<span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs tabular-nums text-amber-900">{followUpCount}</span></Link>
           {isMayor && <>
             <Link to="/admin/students" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Manage Students</Link>
             <Link to="/admin/organizations" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Organizations</Link>
             <Link to="/admin/officers" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Officers</Link>
             <Link to="/admin/activity" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Activity</Link>
             <Link to="/admin/reports" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Reports</Link>
+            <Link to="/admin/penalties" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">CSS penalties</Link>
             <Link to="/admin/data" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Import / Export</Link>
           </>}
         </div>
@@ -245,6 +267,20 @@ export default function AdminDashboard() {
               Try again
             </button>
           </div>
+        )}
+
+        {followUpStatuses.length > 0 && (
+          <section aria-label="Follow-up status counts" className="mb-6">
+            <h2 className="mb-3 text-sm font-semibold text-slate-800">Follow-up by status</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {followUpStatuses.map((status) => (
+                <Link key={status.id} to={`/admin/followup?status=${encodeURIComponent(status.id)}`} className="flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-400">
+                  <ItemStatusCapsule status={status}/>
+                  <span className="text-xl font-semibold tabular-nums text-slate-950">{status.count}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
 
         <section aria-labelledby="admin-students-title" className="space-y-4">

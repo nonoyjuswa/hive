@@ -30,5 +30,6 @@ describe('CSS penalty tiers', () => {
   it('rejects unavailable group comparisons', () => {
     expect(groupComparison(tiers, [1, 1])).toBeNull()
     expect(groupComparison(tiers, [1, 1, 1, 1, 1, 1])).toBeNull()
+    expect(groupComparison(tiers, [7, 0, 0, 0, 0])).toBeNull()
   })
 })

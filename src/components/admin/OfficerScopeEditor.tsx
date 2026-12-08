@@ -1,5 +1,6 @@
 import type { Organization, OfficerPermissions, ClearanceCategory } from '../../types/database'
 import { summarizePermissions, validatePermissions } from '../../utils/permissions'
+import { CLEARANCE_LEVELS } from '../../utils/levels'
 
 interface Props { value:OfficerPermissions; organizations:Organization[]; onChange:(value:OfficerPermissions)=>void }
 export function OfficerScopeEditor({value,organizations,onChange}:Props) {
@@ -14,8 +15,8 @@ export function OfficerScopeEditor({value,organizations,onChange}:Props) {
   return <div className="space-y-4">
     <fieldset><legend className="text-sm font-semibold text-slate-800">Categories</legend>
       <div className="mt-2 space-y-2">
-        {([['student_council','Student Council'],['minor_org','Minor Orgs'],['class','Class']] as const).map(([id,label]) =>
-          <label key={id} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 px-3"><input type="checkbox" checked={value.categories.includes(id)} onChange={()=>toggleCategory(id)} className="size-5"/>{label}</label>)}
+        {CLEARANCE_LEVELS.map(({ category, label }) =>
+          <label key={category} className="flex min-h-12 items-center gap-3 rounded-xl border border-slate-200 px-3"><input type="checkbox" checked={value.categories.includes(category)} onChange={()=>toggleCategory(category)} className="size-5"/>{label}</label>)}
       </div>
     </fieldset>
     {value.categories.includes('minor_org') && <fieldset><legend className="text-sm font-semibold text-slate-800">Organizations</legend>

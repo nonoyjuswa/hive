@@ -9,8 +9,11 @@ const AdminOrganizations = lazy(() => import('./pages/AdminOrganizations'))
 const AdminOfficers = lazy(() => import('./pages/AdminOfficers'))
 const AdminActivity = lazy(() => import('./pages/AdminActivity'))
 const AdminImportExport = lazy(() => import('./pages/AdminImportExport'))
-const AdminRequirementBoard = lazy(() => import('./pages/AdminRequirementBoard'))
+const AdminTasks = lazy(() => import('./pages/AdminTasks'))
+const AdminTaskBoard = lazy(() => import('./pages/AdminTaskBoard'))
+const AdminFollowUp = lazy(() => import('./pages/AdminFollowUp'))
 const AdminReports = lazy(() => import('./pages/AdminReports'))
+const AdminPenalties = lazy(() => import('./pages/AdminPenalties'))
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
 
 function AdminLoading() {
@@ -51,8 +54,13 @@ export default function App() {
         <Route path="/admin/officers" element={<ProtectedRoute requireMayor><AdminOfficers /></ProtectedRoute>} />
         <Route path="/admin/activity" element={<ProtectedRoute requireMayor><AdminActivity /></ProtectedRoute>} />
         <Route path="/admin/data" element={<ProtectedRoute requireMayor><AdminImportExport /></ProtectedRoute>} />
-        <Route path="/admin/board" element={<ProtectedRoute><AdminRequirementBoard /></ProtectedRoute>} />
+        <Route path="/admin/tasks" element={<ProtectedRoute><AdminTasks /></ProtectedRoute>} />
+        <Route path="/admin/tasks/:taskId" element={<ProtectedRoute><AdminTaskBoard /></ProtectedRoute>} />
+        <Route path="/admin/followup" element={<ProtectedRoute><AdminFollowUp /></ProtectedRoute>} />
+        <Route path="/admin/follow-up" element={<Navigate to="/admin/followup" replace />} />
+        <Route path="/admin/board" element={<Navigate to="/admin/tasks" replace />} />
         <Route path="/admin/reports" element={<ProtectedRoute requireMayor><AdminReports /></ProtectedRoute>} />
+        <Route path="/admin/penalties" element={<ProtectedRoute requireMayor><AdminPenalties /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

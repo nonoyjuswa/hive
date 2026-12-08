@@ -114,3 +114,43 @@ select 'Core and optional statuses seeded' as check_name,
 
 select 'Every clearance item has a status id' as check_name,
        not exists(select 1 from public.clearance_items where status_id is null) as passed;
+
+-- Phase 5C penalty sessions and access.
+select 'Penalty settings singleton exists' as check_name,
+       (select count(*) = 1 from public.penalty_settings where id = 1) as passed;
+
+select 'Penalty sessions backfilled and totals synchronized' as check_name,
+       not exists(
+         select 1
+         from public.penalty_records
+         where cardinality(sessions) <> 18
+            or array_position(sessions, null::smallint) is not null
+            or not (sessions <@ array[0::smallint,1::smallint])
+            or absences <> u_week + general_assembly + alt_tab
+            or total_penalties <> greatest(
+              0,
+              absences
+                - case when voting_done then 1 else 0 end
+                - case when designs_prep_done then 1 else 0 end
+                - case when designs_setup_done then 1 else 0 end
+            )
+       ) as passed;
+
+select 'CSS penalty system task is unique' as check_name,
+       (select count(*) <= 1 from public.tasks where system_key = 'css_penalty') as passed;
+
+select 'anon penalty records select denied' as check_name,
+       not has_table_privilege('anon', 'public.penalty_records', 'SELECT') as passed;
+
+select 'anon penalty settings select denied' as check_name,
+       not has_table_privilege('anon', 'public.penalty_settings', 'SELECT') as passed;
+
+select 'anon import_penalties denied' as check_name,
+       not has_function_privilege('anon', 'public.import_penalties(jsonb,boolean)', 'EXECUTE')
+       and not has_function_privilege('anon', 'public.import_penalties(jsonb,boolean,text)', 'EXECUTE') as passed;
+
+select 'anon penalty_tier_counts denied' as check_name,
+       not has_function_privilege('anon', 'public.penalty_tier_counts()', 'EXECUTE') as passed;
+
+select 'anon lookup_student allowed' as check_name,
+       has_function_privilege('anon', 'public.lookup_student(text,text,text)', 'EXECUTE') as passed;

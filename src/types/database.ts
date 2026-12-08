@@ -1,8 +1,53 @@
 // Shared TypeScript descriptions for the database tables used by React.
 export type UserRole = 'mayor' | 'officer'
 export type ClearanceCategory = 'student_council' | 'minor_org' | 'class'
-export type ItemType = 'fee' | 'penalty' | 'requirement'
-export type ItemStatus = 'complete' | 'lacking' | 'pending' | 'exempt'
+export type ItemType = 'fee' | 'penalty' | 'requirement' | 'other'
+export type ItemStatus = string
+export type StatusColor = 'green' | 'red' | 'yellow' | 'blue' | 'orange' | 'gray' | 'purple' | 'pink'
+export type StatusScope = 'core' | 'optional' | 'task'
+
+export interface ClearanceStatus {
+  id: string
+  key: ItemStatus
+  name: string
+  color: StatusColor
+  definition: string
+  blocks_clearance: boolean
+  needs_follow_up: boolean
+  requires_note: boolean
+  scope: StatusScope
+  task_id: string | null
+  sort: number
+  is_active: boolean
+}
+
+export interface TaskLink {
+  label: string
+  url: string
+}
+
+export interface SourceLink {
+  category: ClearanceCategory
+  label: string
+  url: string | null
+}
+
+export interface ClearanceTask {
+  id: string
+  category: ClearanceCategory
+  org_id: string | null
+  type_tag: ItemType
+  title: string
+  description: string | null
+  amount: number | null
+  due_date: string | null
+  links: TaskLink[]
+  applies_to: 'all' | 'regular' | 'irregular' | 'selected'
+  is_system: boolean
+  system_key: string | null
+  created_at: string
+  created_by: string | null
+}
 
 export interface ProfilePermissions {
   categories: ClearanceCategory[]
@@ -39,6 +84,8 @@ export interface Student {
 export interface ClearanceItem {
   id: string
   student_id: string
+  task_id: string
+  status_id: string
   category: ClearanceCategory
   org_id: string | null
   item_type: ItemType
@@ -48,6 +95,7 @@ export interface ClearanceItem {
   is_settled: boolean
   status: ItemStatus
   note: string | null
+  link: string | null
   receipt_ref: string | null
   paid_on: string | null
   receipt_amount: number | null
@@ -162,14 +210,20 @@ export interface ClearanceItemImportRow {
 
 export interface LookupItem {
   id: string
+  task_id: string
   category: ClearanceCategory
+  source_label: string
   org_name: string | null
   title: string
   description: string | null
   amount: number
   item_type: ItemType
+  type_tag: ItemType
+  due_date: string | null
+  task_links: TaskLink[]
+  link: string | null
   is_settled: boolean
-  status: ItemStatus
+  status: Pick<ClearanceStatus, 'key' | 'name' | 'color' | 'definition'>
   note: string | null
   receipt_ref: string | null
   paid_on: string | null
@@ -187,6 +241,7 @@ export interface StudentLookupResult {
   }
   total_balance_due: number
   items: LookupItem[]
+  legend: Array<Pick<ClearanceStatus, 'key' | 'name' | 'color' | 'definition'>>
   last_updated: string | null
   penalty?: StudentPenalty | null
 }
@@ -209,27 +264,63 @@ export interface PenaltyTier {
 
 export interface StudentPenalty {
   absences: number
-  u_week: number
-  general_assembly: number
-  alt_tab: number
+  events: Array<{
+    key: string
+    label: string
+    session_count: number
+    absences: number
+  }>
   voting_done: boolean
   designs_prep_done: boolean
   designs_setup_done: boolean
+  offsets: Array<{
+    key: 'voting' | 'designs_prep' | 'designs_setup'
+    label: string
+    done: boolean
+  }>
   total_penalties: number
   imported_at: string
+  sheet_url: string | null
 }
 
 export interface PenaltyImportRow {
   row: number
   last_name: string
   first_name: string
-  absences: number
-  u_week: number
-  general_assembly: number
-  alt_tab: number
-  voting_done: boolean
-  designs_prep_done: boolean
-  designs_setup_done: boolean
+  sessions: number[]
+  offset_voting: boolean
+  offset_designs_prep: boolean
+  offset_designs_setup: boolean
+}
+
+export interface PenaltyEventSettings {
+  key: 'u_week' | 'general_assembly' | 'alt_tab'
+  label: string
+  sessions: number[]
+}
+
+export interface PenaltyTierCount {
+  id: string
+  min_penalties: number
+  max_penalties: number | null
+  count: number
+}
+
+export interface PenaltyTierCounts {
+  zero_penalty_count: number
+  tiers: PenaltyTierCount[]
+}
+
+export interface PenaltyImportResult {
+  ok: boolean
+  dry_run: boolean
+  inserted: number
+  updated: number
+  deleted: number
+  skipped: number
+  errors: Array<{ row: number; message: string }>
+  errors_truncated: boolean
+  source_filename?: string | null
 }
 
 export interface MistakeReport {

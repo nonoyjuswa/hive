@@ -1,0 +1,4 @@
+last_name,first_name,s1_in,s1_out,s2_in,s2_out,s3_in,s3_out,s4_in,s4_out,s5_in,s5_out,s6_in,s6_out,s7_in,s7_out,s8_in,s8_out,s9_in,s9_out,offset_voting,offset_designs_prep,offset_designs_setup
+Sample,Student,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,,
+Example,Learner,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,done,,
+Demo,Person,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,no,done

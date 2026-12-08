@@ -1,349 +1,72 @@
 import { useMemo, useState } from 'react'
-import {
-  ArrowLeft,
-  CircleAlert,
-  LockKeyhole,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { ItemFormSheet } from '../components/admin/ItemFormSheet'
+import { AssignmentPanel } from '../components/admin/AssignmentPanel'
 import { Toast } from '../components/admin/Toast'
+import { ItemStatusCapsule } from '../components/ui/ItemStatusCapsule'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useAdminStudent } from '../hooks/useAdminStudent'
+import { useStatuses } from '../hooks/useStatuses'
 import { useToast } from '../hooks/useToast'
 import { useAuth } from '../contexts/AuthContext'
-import type {
-  ClearanceCategory,
-  ClearanceItem,
-  ItemType,
-  Organization,
-  Profile,
-} from '../types/database'
+import { supabase } from '../lib/supabaseClient'
+import type { ClearanceItem } from '../types/database'
 import { formatPeso } from '../utils/currency'
-import { canDeleteItem, canEditItem } from '../utils/permissions'
+import { CLEARANCE_LEVELS } from '../utils/levels'
 import { calculateStudentStatus } from '../utils/status'
-import { ItemStatusCapsule } from '../components/ui/ItemStatusCapsule'
-import type { ItemStatus } from '../types/database'
-
-const categories: { value: ClearanceCategory; label: string }[] = [
-  { value: 'student_council', label: 'Student Council' },
-  { value: 'minor_org', label: 'Organizations (CSS & CCISC)' },
-  { value: 'class', label: 'Class' },
-]
-
-const itemTypes: { value: ItemType; label: string; plural: string }[] = [
-  { value: 'fee', label: 'Fee', plural: 'Fees' },
-  { value: 'penalty', label: 'Penalty', plural: 'Penalties' },
-  { value: 'requirement', label: 'Requirement', plural: 'Requirements' },
-]
-
-interface FormSelection {
-  category: ClearanceCategory
-  orgId: string | null
-  itemType: ItemType
-  item?: ClearanceItem
-}
-
-interface ClearanceItemSectionProps {
-  category: ClearanceCategory
-  orgId: string | null
-  itemType: ItemType
-  items: ClearanceItem[]
-  profile: Profile | null
-  mayor: boolean
-  pendingItemIds: Set<string>
-  onAdd: () => void
-  onEdit: (item: ClearanceItem) => void
-  onDelete: (item: ClearanceItem) => void
-  setStatus: (itemId: string, status: ItemStatus, details: { note: string; receipt_ref: string; paid_on: string; receipt_amount: number; legacy: boolean }) => Promise<{ ok: boolean; error: string | null }>
-}
-
-function ClearanceItemSection({
-  category,
-  orgId,
-  itemType,
-  items,
-  profile,
-  mayor,
-  pendingItemIds,
-  setStatus,
-  onAdd,
-  onEdit,
-  onDelete,
-}: ClearanceItemSectionProps) {
-  const typeInfo = itemTypes.find((type) => type.value === itemType)!
-  const canAdd = canEditItem(profile, {
-    category,
-    org_id: orgId,
-    item_type: itemType,
-  })
-
-  return (
-    <section className="space-y-3">
-      <div className="flex min-h-12 items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-800">{typeInfo.plural}</h3>
-        {canAdd && (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <Plus aria-hidden="true" size={16} />
-            Add item
-          </button>
-        )}
-      </div>
-
-      {items.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 px-4 py-4 text-sm text-slate-500">
-          No {typeInfo.plural.toLowerCase()} recorded.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((item) => {
-            const editable = canEditItem(profile, item)
-            return (
-              <li
-                key={item.id}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <h4 className="break-words font-semibold text-slate-950">
-                      {item.title}
-                    </h4>
-                    {item.description && (
-                      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5 text-slate-600">
-                        {item.description}
-                      </p>
-                    )}
-                    <p className="mt-2 text-sm font-semibold tabular-nums text-slate-800">
-                      {formatPeso(Number(item.amount))}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {editable ? (
-                      <select
-                        aria-label={`Status for ${item.title}`}
-                        disabled={pendingItemIds.has(item.id)}
-                        value={item.status}
-                        onChange={(event) => {
-                          const status = event.target.value as ItemStatus
-                          void setStatus(item.id, status, {
-                            note: item.note ?? '',
-                            receipt_ref: item.receipt_ref ?? '',
-                            paid_on: item.paid_on ?? '',
-                            receipt_amount: Number(item.receipt_amount ?? item.amount ?? 0),
-                            legacy: item.source === 'legacy',
-                          }).then((result) => {
-                            if (!result.ok) window.alert(result.error)
-                          })
-                        }}
-                        className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
-                      >
-                        <option value="complete">{item.item_type === 'requirement' ? 'Done' : 'Paid'}</option>
-                        <option value="lacking">{item.item_type === 'requirement' ? 'Missing' : 'Unpaid'}</option>
-                        <option value="pending">Pending</option>
-                        <option value="exempt">Exempt</option>
-                      </select>
-                    ) : (
-                      <ItemStatusCapsule status={item.status} itemType={item.item_type} />
-                    )}
-
-                    {!editable && (
-                      <span className="sr-only">No permission to edit this item</span>
-                    )}
-                    {editable && (
-                      <button
-                        type="button"
-                        aria-label={`Edit ${item.title}`}
-                        onClick={() => onEdit(item)}
-                        className="flex size-12 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
-                      >
-                        <Pencil aria-hidden="true" size={17} />
-                      </button>
-                    )}
-                    {mayor && (
-                      <button
-                        type="button"
-                        aria-label={`Delete ${item.title}`}
-                        onClick={() => onDelete(item)}
-                        className="flex size-12 items-center justify-center rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50"
-                      >
-                        <Trash2 aria-hidden="true" size={17} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {!editable && (
-                  <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-                    <LockKeyhole aria-hidden="true" size={13} />
-                    No permission to edit this item
-                  </p>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </section>
-  )
-}
 
 export default function AdminStudentEditor() {
   const { studentId } = useParams<{ studentId: string }>()
   const { profile } = useAuth()
-  const {
-    student,
-    items,
-    organizations,
-    loading,
-    error,
-    refetch,
-    setStatus,
-    addItem,
-    updateItem,
-    deleteItem,
-    pendingItemIds,
-  } = useAdminStudent(studentId, profile)
+  const { student, items, loading, error, refetch } = useAdminStudent(studentId)
+  const { statuses } = useStatuses()
+  const [activeAssignment, setActiveAssignment] = useState<ClearanceItem | null>(null)
+  const assignmentStatuses = useStatuses(activeAssignment?.task_id)
   const { toast, showToast, clearToast } = useToast()
-  const [activeCategory, setActiveCategory] =
-    useState<ClearanceCategory>('student_council')
-  const [formSelection, setFormSelection] = useState<FormSelection | null>(null)
-  const [itemToDelete, setItemToDelete] = useState<ClearanceItem | null>(null)
-  const [deleting, setDeleting] = useState(false)
 
+  const itemsByLevel = useMemo(
+    () => new Map(CLEARANCE_LEVELS.map((level) => [
+      level.category,
+      items.filter((item) => item.category === level.category),
+    ])),
+    [items],
+  )
   const unsettledCount = items.filter((item) => !item.is_settled).length
-  const totalBalanceDue = items
-    .filter(
-      (item) =>
-        !item.is_settled &&
-        (item.item_type === 'fee' || item.item_type === 'penalty'),
-    )
+  const balanceDue = items
+    .filter((item) => item.status === 'lacking' && Number(item.amount) > 0)
     .reduce((sum, item) => sum + Number(item.amount), 0)
-  const status = calculateStudentStatus(unsettledCount)
-  const mayorCanDelete = canDeleteItem(profile)
 
-  const availableOrganizations = useMemo(() => {
-    if (profile?.role === 'mayor') return organizations
-    const scopedOrganizationIds = profile?.permissions.orgs ?? []
-    return organizations.filter((organization) =>
-      scopedOrganizationIds.includes(organization.id),
-    )
-  }, [organizations, profile])
-
-  async function handleSaveItem(input: Parameters<typeof addItem>[0]) {
-    const currentForm = formSelection
-    if (!currentForm) {
-      return { ok: false, error: 'The item form is no longer open.' }
+  async function saveAssignment(id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link'>) {
+    const { data, error: updateError } = await supabase
+      .from('clearance_items')
+      .update(value)
+      .eq('id', id)
+      .select('id')
+      .maybeSingle()
+    if (updateError) {
+      console.error('Unable to update student assignment:', updateError)
+      return updateError.message.includes('requires a note')
+        ? 'This status requires a note.'
+        : 'The assignment could not be updated.'
     }
-
-    const result = currentForm.item
-      ? await updateItem(currentForm.item.id, {
-          title: input.title,
-          description: input.description,
-          amount: input.amount,
-          status: input.status,
-          note: input.note,
-          receipt_ref: input.receipt_ref,
-          paid_on: input.paid_on,
-          receipt_amount: input.receipt_amount,
-          legacy: input.legacy,
-        })
-      : await addItem(input)
-
-    if (result.ok) showToast(currentForm.item ? 'Item updated.' : 'Item added.')
-    else showToast(result.error ?? 'The item could not be saved.', 'error')
-    return result
-  }
-
-  async function confirmDelete() {
-    if (!itemToDelete) return
-    setDeleting(true)
-    const result = await deleteItem(itemToDelete.id)
-    setDeleting(false)
-    if (!result.ok) {
-      showToast(result.error ?? 'The item could not be deleted.', 'error')
-      return
-    }
-    showToast('Item deleted.')
-    setItemToDelete(null)
-  }
-
-  function renderItemSections(category: ClearanceCategory, orgId: string | null) {
-    return (
-      <div className="space-y-6">
-        {itemTypes.map(({ value }) => (
-          <ClearanceItemSection
-            key={`${category}-${orgId ?? 'none'}-${value}`}
-            category={category}
-            orgId={orgId}
-            itemType={value}
-            items={items.filter(
-              (item) =>
-                item.category === category &&
-                item.org_id === orgId &&
-                item.item_type === value,
-            )}
-            profile={profile}
-            mayor={mayorCanDelete}
-            pendingItemIds={pendingItemIds}
-            onAdd={() =>
-              setFormSelection({
-                category,
-                orgId,
-                itemType: value,
-              })
-            }
-            onEdit={(item) =>
-              setFormSelection({
-                category: item.category,
-                orgId: item.org_id,
-                itemType: item.item_type,
-                item,
-              })
-            }
-            onDelete={setItemToDelete}
-            setStatus={setStatus}
-          />
-        ))}
-      </div>
-    )
+    if (!data) return 'Not allowed or assignment no longer exists.'
+    refetch()
+    showToast('Assignment updated.')
+    setActiveAssignment(null)
+    return null
   }
 
   if (loading) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <span className="text-sm text-slate-600">Loading student record…</span>
-      </main>
-    )
+    return <main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Loading student assignments…</main>
   }
-
   if (error || !student) {
     return (
       <main className="min-h-screen bg-slate-50 px-4 py-8">
         <div className="mx-auto max-w-2xl rounded-2xl border border-rose-200 bg-white p-6">
-          <p role="alert" className="text-sm text-rose-900">
-            {error ?? 'This student was not found.'}
-          </p>
+          <p role="alert" className="text-sm text-rose-900">{error ?? 'This student was not found.'}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={refetch}
-              className="min-h-12 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white"
-            >
-              Try again
-            </button>
-            <Link
-              to="/admin"
-              className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
-            >
-              Back to dashboard
-            </Link>
+            <button type="button" onClick={refetch} className="min-h-12 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white">Try again</button>
+            <Link to="/admin" className="inline-flex min-h-12 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Back to dashboard</Link>
           </div>
         </div>
       </main>
@@ -351,173 +74,61 @@ export default function AdminStudentEditor() {
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-slate-50">
+    <main className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex min-h-16 w-full max-w-5xl items-center px-4 sm:px-6 lg:px-8">
-          <Link
-            to="/admin"
-            className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-950"
-          >
-            <ArrowLeft aria-hidden="true" size={17} />
-            Back to dashboard
-          </Link>
-        </div>
-      </header>
-
-      <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-6 sm:pt-8 lg:px-8">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-950">
-                {student.full_name}
-              </h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Student ID: {student.student_number}
-              </p>
-              <div className="mt-3">
-                <StatusBadge status={status} />
-              </div>
+        <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
+          <Link to="/admin" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft aria-hidden="true" size={17}/>Students</Link>
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold text-slate-950">{student.full_name}</h1>
+              <p className="mt-1 text-sm text-slate-500">Student ID: {student.student_number}</p>
             </div>
-            <div className="min-w-44 rounded-xl bg-slate-950 px-4 py-3 text-white">
-              <p className="text-xs font-medium text-slate-300">Total balance due</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">
-                {formatPeso(totalBalanceDue)}
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <StatusBadge status={calculateStudentStatus(unsettledCount)}/>
+              <span className="rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white">Balance due {formatPeso(balanceDue)}</span>
             </div>
           </div>
-        </section>
-
-        <div
-          role="tablist"
-          aria-label="Clearance category"
-          className="mt-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/70 p-1"
-        >
-          {categories.map(({ value, label }) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={activeCategory === value}
-              aria-controls="admin-category-panel"
-              onClick={() => setActiveCategory(value)}
-              className={`min-h-12 rounded-lg px-2 text-sm font-semibold transition ${
-                activeCategory === value
-                  ? 'bg-white text-slate-950 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-950'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
         </div>
-
-        <div
-          id="admin-category-panel"
-          role="tabpanel"
-          className="mt-5 space-y-6"
-        >
-          {activeCategory === 'minor_org' ? (
-            organizations.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
-                No organizations are available yet.
-              </p>
-            ) : (
-              organizations.map((organization: Organization) => (
-                <section
-                  key={organization.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
-                >
-                  <h2 className="mb-5 text-base font-semibold text-slate-950">
-                    {organization.name}
-                  </h2>
-                  {renderItemSections('minor_org', organization.id)}
-                </section>
-              ))
-            )
-          ) : (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-              {renderItemSections(activeCategory, null)}
+      </header>
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        {CLEARANCE_LEVELS.map((level) => {
+          const levelItems = itemsByLevel.get(level.category) ?? []
+          return (
+            <section key={level.category} aria-labelledby={`student-level-${level.category}`} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+              <h2 id={`student-level-${level.category}`} className="text-lg font-semibold text-slate-950">{level.label}</h2>
+              {levelItems.length ? (
+                <ul className="mt-3 divide-y divide-slate-100">
+                  {levelItems.map((item) => (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <button type="button" onClick={() => setActiveAssignment(item)} className="block min-h-11 text-left font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2">{item.title}</button>
+                        <p className="text-sm text-slate-500">{item.org_id ? 'Organization assignment' : item.item_type}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <ItemStatusCapsule status={statuses.find((status) => status.key === item.status) ?? item.status}/>
+                        {Number(item.amount) > 0 && <span className="text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(item.amount))}</span>}
+                        <Link to={`/admin/tasks/${item.task_id}`} aria-label={`Open task board for ${item.title}`} className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowUpRight aria-hidden="true" size={18}/></Link>
+                      </div>
+                      {item.note && <p className="basis-full text-sm text-slate-600">{item.note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No assignments in this level.</p>}
             </section>
-          )}
-        </div>
+          )
+        })}
       </div>
-
-      {formSelection && (
-        <ItemFormSheet
-          category={formSelection.category}
-          orgId={formSelection.orgId}
-          itemType={formSelection.itemType}
-          organizations={
-            formSelection.category === 'minor_org'
-              ? availableOrganizations
-              : []
-          }
-          item={formSelection.item}
-          onClose={() => setFormSelection(null)}
-          onSave={handleSaveItem}
+      {activeAssignment && !assignmentStatuses.loading && !assignmentStatuses.error && (
+        <AssignmentPanel
+          assignment={{ ...activeAssignment, student: { full_name: student.full_name, student_number: student.student_number } }}
+          statuses={assignmentStatuses.allowedStatuses}
+          profile={profile}
+          onClose={() => setActiveAssignment(null)}
+          onSave={saveAssignment}
         />
       )}
-
-      {itemToDelete && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/45 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !deleting) {
-              setItemToDelete(null)
-            }
-          }}
-        >
-          <section
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-item-title"
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700">
-                <CircleAlert aria-hidden="true" size={20} />
-              </span>
-              <div>
-                <h2 id="delete-item-title" className="font-semibold text-slate-950">
-                  Delete this item?
-                </h2>
-                <p className="mt-2 break-words text-sm leading-5 text-slate-600">
-                  “{itemToDelete.title}” will be removed. The database will keep an audit record.
-                </p>
-              </div>
-              <button
-                type="button"
-                aria-label="Close delete confirmation"
-                onClick={() => setItemToDelete(null)}
-                disabled={deleting}
-                className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-              >
-                <X aria-hidden="true" size={18} />
-              </button>
-            </div>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setItemToDelete(null)}
-                disabled={deleting}
-                className="min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void confirmDelete()}
-                disabled={deleting}
-                className="min-h-12 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60"
-              >
-                {deleting ? 'Deleting…' : 'Delete item'}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      <Toast toast={toast} onDismiss={clearToast} />
+      {activeAssignment && assignmentStatuses.error && <p role="alert" className="sr-only">{assignmentStatuses.error}</p>}
+      <Toast toast={toast} onDismiss={clearToast}/>
     </main>
   )
 }
