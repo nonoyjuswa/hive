@@ -2,6 +2,7 @@
 export type UserRole = 'mayor' | 'officer'
 export type ClearanceCategory = 'student_council' | 'minor_org' | 'class'
 export type ItemType = 'fee' | 'penalty' | 'requirement'
+export type ItemStatus = 'complete' | 'lacking' | 'pending' | 'exempt'
 
 export interface ProfilePermissions {
   categories: ClearanceCategory[]
@@ -45,6 +46,14 @@ export interface ClearanceItem {
   description: string | null
   amount: number
   is_settled: boolean
+  status: ItemStatus
+  note: string | null
+  receipt_ref: string | null
+  paid_on: string | null
+  receipt_amount: number | null
+  verified_by: string | null
+  verified_at: string | null
+  source: 'new' | 'legacy'
   created_at: string
   updated_at: string
 }
@@ -145,6 +154,10 @@ export interface ClearanceItemImportRow {
   description: string
   amount: number
   is_settled: boolean
+  status?: ItemStatus
+  note?: string
+  receipt_ref?: string
+  paid_on?: string
 }
 
 export interface LookupItem {
@@ -155,6 +168,12 @@ export interface LookupItem {
   amount: number
   item_type: ItemType
   is_settled: boolean
+  status: ItemStatus
+  note: string | null
+  receipt_ref: string | null
+  paid_on: string | null
+  receipt_amount: number | null
+  source: 'new' | 'legacy'
 }
 
 export interface StudentLookupResult {

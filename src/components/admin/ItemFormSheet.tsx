@@ -5,6 +5,7 @@ import type {
   ClearanceItem,
   ItemType,
   Organization,
+  ItemStatus,
 } from '../../types/database'
 import type { ItemInput, MutationResult } from '../../hooks/useAdminStudent'
 
@@ -45,6 +46,14 @@ export function ItemFormSheet({
   const [amount, setAmount] = useState(
     itemType === 'requirement' ? '0' : String(item?.amount ?? ''),
   )
+  const [status, setStatus] = useState<ItemStatus>(item?.status ?? 'lacking')
+  const [note, setNote] = useState(item?.note ?? '')
+  const [receiptRef, setReceiptRef] = useState(item?.receipt_ref ?? '')
+  const [paidOn, setPaidOn] = useState(item?.paid_on ?? '')
+  const [receiptAmount, setReceiptAmount] = useState(
+    item?.receipt_amount != null ? String(item.receipt_amount) : (itemType === 'requirement' ? '0' : String(item?.amount ?? '')),
+  )
+  const [legacy, setLegacy] = useState(item?.source === 'legacy')
   const [selectedOrgId, setSelectedOrgId] = useState(
     item?.org_id ?? orgId ?? organizations[0]?.id ?? '',
   )
@@ -100,6 +109,20 @@ export function ItemFormSheet({
       setFormError('Choose an organization for this item.')
       return
     }
+    if (status === 'exempt' && !note.trim()) {
+      setFormError('Exempt items require a note.')
+      return
+    }
+    if (itemType !== 'requirement' && status === 'complete' && !legacy) {
+      if (!receiptRef.trim() || !paidOn) {
+        setFormError('Paid fees and penalties require a receipt reference and date.')
+        return
+      }
+      if (!receiptAmount.trim() || !/^\d+(?:\.\d{1,2})?$/.test(receiptAmount.trim())) {
+        setFormError('Enter a valid receipt amount.')
+        return
+      }
+    }
 
     setSaving(true)
     const result = await onSave({
@@ -109,6 +132,12 @@ export function ItemFormSheet({
       title: trimmedTitle,
       description,
       amount: parsedAmount,
+      status,
+      note,
+      receipt_ref: receiptRef,
+      paid_on: paidOn,
+      receipt_amount: itemType === 'requirement' ? 0 : Number(receiptAmount || parsedAmount),
+      legacy,
     })
     setSaving(false)
     if (!result.ok) {
@@ -223,6 +252,44 @@ export function ItemFormSheet({
                 Use zero or more, with no more than two decimal places.
               </span>
             </label>
+          )}
+
+          <fieldset>
+            <legend className="text-sm font-semibold text-slate-800">Status</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                ['complete', itemType === 'requirement' ? 'Done' : 'Paid'],
+                ['lacking', itemType === 'requirement' ? 'Missing' : 'Unpaid'],
+                ['pending', 'Pending'],
+                ['exempt', 'Exempt'],
+              ] as [ItemStatus, string][]).map(([value, label]) => (
+                <label key={value} className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${status === value ? 'border-slate-950 bg-slate-50 text-slate-950' : 'border-slate-200 text-slate-600'}`}>
+                  <input type="radio" name="item-status" value={value} checked={status === value} onChange={() => setStatus(value)} className="size-4" />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="block space-y-1.5 text-sm font-medium text-slate-800">
+            Note {status === 'exempt' && <span className="text-rose-700">(required for exempt)</span>}
+            <textarea rows={2} maxLength={300} value={note} onChange={(event) => setNote(event.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base" />
+          </label>
+
+          {itemType !== 'requirement' && (
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <label className="flex min-h-12 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" checked={legacy} onChange={(event) => setLegacy(event.target.checked)} className="size-5" />
+                Paid before the system (legacy)
+              </label>
+              {status === 'complete' && !legacy && (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="block text-sm font-medium">Receipt reference<input value={receiptRef} onChange={(event) => setReceiptRef(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-slate-300 px-3" /></label>
+                  <label className="block text-sm font-medium">Date paid<input type="date" value={paidOn} onChange={(event) => setPaidOn(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-slate-300 px-3" /></label>
+                  <label className="block text-sm font-medium">Amount paid<input inputMode="decimal" value={receiptAmount} onChange={(event) => setReceiptAmount(event.target.value)} className="mt-1 h-12 w-full rounded-xl border border-slate-300 px-3 tabular-nums" /></label>
+                </div>
+              )}
+            </div>
           )}
 
           {formError && (

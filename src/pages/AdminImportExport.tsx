@@ -53,10 +53,10 @@ export default function AdminImportExport() {
       downloadCsv(
         'clearance-items-template.csv',
         toCsv(
-          ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled'],
+          ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled', 'status', 'note', 'receipt_ref', 'paid_on'],
           [
-            ['2026-0001', 'student_council', '', 'fee', 'Organization fee', 'Annual student council fee', 250, 'no'],
-            ['2026-0001', 'minor_org', 'Debate Club', 'requirement', 'Submit consent form', '', 0, 'yes'],
+            ['2026-0001', 'student_council', '', 'fee', 'Organization fee', 'Annual student council fee', 250, 'no', 'lacking', '', '', ''],
+            ['2026-0001', 'minor_org', 'Debate Club', 'requirement', 'Submit consent form', '', 0, 'yes', 'complete', 'Submitted', '', ''],
           ],
         ),
       )

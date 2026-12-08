@@ -1,7 +1,9 @@
 import type {
   ClearanceCategory,
   ItemType,
+  ItemStatus,
 } from '../types/database'
+import { parseStatusAlias } from './itemStatus'
 
 export interface CsvError {
   row: number
@@ -26,6 +28,10 @@ export interface ItemCsvRow {
   description: string
   amount: number
   is_settled: boolean
+  status: ItemStatus
+  note: string
+  receipt_ref: string
+  paid_on: string
 }
 
 export function normalizeCategory(value: unknown): ClearanceCategory | null {
@@ -123,6 +129,11 @@ export function buildItemRows(
     const itemType = normalizeItemType(row.item_type)
     const amount = parseAmount(row.amount)
     const settled = parseBoolean(row.is_settled)
+    const importedStatus = parseStatusAlias(row.status)
+    const status = importedStatus ?? (settled ? 'complete' : 'lacking')
+    const note = String(row.note ?? '').trim()
+    const receiptRef = String(row.receipt_ref ?? '').trim()
+    const paidOn = String(row.paid_on ?? '').trim()
     const title = String(row.title ?? '').trim()
     const organization = String(row.organization ?? '').trim()
     const studentNumber = String(row.student_number ?? '').trim()
@@ -131,6 +142,15 @@ export function buildItemRows(
     if (!itemType) errors.push({ row: rowNumber, message: 'Unknown item type' })
     if (amount === null) errors.push({ row: rowNumber, message: 'Invalid amount' })
     if (settled === null) errors.push({ row: rowNumber, message: 'Invalid is_settled boolean' })
+    if (String(row.status ?? '').trim() && importedStatus === null) {
+      errors.push({ row: rowNumber, message: 'Invalid status' })
+    }
+    if (status === 'exempt' && !note) {
+      errors.push({ row: rowNumber, message: 'Exempt items require a note' })
+    }
+    if (note.length > 300) {
+      errors.push({ row: rowNumber, message: 'Note must be 300 characters or fewer' })
+    }
     if (!title) errors.push({ row: rowNumber, message: 'Title is required' })
     if (title.length > 200) errors.push({ row: rowNumber, message: 'Title must be 200 characters or fewer' })
     if (!studentNumber) errors.push({ row: rowNumber, message: 'Student number is required' })
@@ -154,6 +174,10 @@ export function buildItemRows(
       description: String(row.description ?? '').trim(),
       amount: amount ?? 0,
       is_settled: settled ?? false,
+      status,
+      note,
+      receipt_ref: receiptRef,
+      paid_on: paidOn,
     })
   })
   return { payload, errors }

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Check, KeyRound, RefreshCw, X } from 'lucide-react'
+import { KeyRound, RefreshCw, X } from 'lucide-react'
 import type { LookupItem, StudentLookupResult } from '../../types/database'
 import { formatPeso } from '../../utils/currency'
 import { StatusBadge } from '../ui/StatusBadge'
 import { PinDialog } from './PinDialog'
+import { ItemStatusCapsule } from '../ui/ItemStatusCapsule'
 
 interface StudentRecordProps {
   result: StudentLookupResult
@@ -21,10 +22,6 @@ const itemTypeLabels = {
 } as const
 
 function ItemCard({ item }: { item: LookupItem }) {
-  const label = item.item_type === 'requirement'
-    ? item.is_settled ? 'Done' : 'Missing'
-    : item.is_settled ? 'Paid' : 'Unpaid'
-
   return (
     <article className="rounded-xl border border-slate-200 p-3.5">
       <div className="flex items-start justify-between gap-3">
@@ -32,13 +29,16 @@ function ItemCard({ item }: { item: LookupItem }) {
           <h5 className="font-medium text-slate-900">{item.title}</h5>
           {item.description && <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-slate-600">{item.description}</p>}
         </div>
-        <span className={`inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold ${item.is_settled ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'}`}>
-          {item.is_settled && <Check aria-hidden="true" size={13} />}
-          {label}
-        </span>
+        <ItemStatusCapsule status={item.status} itemType={item.item_type} />
       </div>
       {item.item_type !== 'requirement' && (
         <p className="mt-3 text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(item.amount))}</p>
+      )}
+      {item.note && <p className="mt-2 text-sm text-slate-600">{item.note}</p>}
+      {item.status === 'complete' && (item.receipt_ref || item.paid_on || item.receipt_amount != null) && (
+        <p className="mt-2 text-xs text-slate-500">
+          Receipt: {[item.receipt_ref, item.paid_on, item.receipt_amount != null ? formatPeso(Number(item.receipt_amount)) : null].filter(Boolean).join(' · ')}
+        </p>
       )}
     </article>
   )
@@ -77,6 +77,12 @@ export function StudentRecord({
         <div className="rounded-2xl bg-slate-950 p-5 text-white">
           <p className="text-sm font-medium text-slate-300">Total Balance Due</p>
           <p className="mt-1 text-3xl font-semibold tabular-nums">{formatPeso(Number(result.total_balance_due))}</p>
+        </div>
+        <div className="flex flex-wrap gap-2" aria-label="Item status legend">
+          <ItemStatusCapsule status="complete" itemType="requirement" />
+          <ItemStatusCapsule status="lacking" itemType="requirement" />
+          <ItemStatusCapsule status="pending" itemType="requirement" />
+          <ItemStatusCapsule status="exempt" itemType="requirement" />
         </div>
         {[...organizations.entries()].map(([organization, items]) => (
           <section key={organization} className="space-y-4">

@@ -29,7 +29,6 @@ function normalizeHeader(header: string): string {
     settled: 'is_settled',
     paid: 'is_settled',
     done: 'is_settled',
-    status: 'is_settled',
     surname: 'last_name',
     lastname: 'last_name',
     family_name: 'last_name',

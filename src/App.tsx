@@ -9,6 +9,7 @@ const AdminOrganizations = lazy(() => import('./pages/AdminOrganizations'))
 const AdminOfficers = lazy(() => import('./pages/AdminOfficers'))
 const AdminActivity = lazy(() => import('./pages/AdminActivity'))
 const AdminImportExport = lazy(() => import('./pages/AdminImportExport'))
+const AdminRequirementBoard = lazy(() => import('./pages/AdminRequirementBoard'))
 import { ProtectedRoute } from './components/admin/ProtectedRoute'
 
 function AdminLoading() {
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/admin/officers" element={<ProtectedRoute requireMayor><AdminOfficers /></ProtectedRoute>} />
         <Route path="/admin/activity" element={<ProtectedRoute requireMayor><AdminActivity /></ProtectedRoute>} />
         <Route path="/admin/data" element={<ProtectedRoute requireMayor><AdminImportExport /></ProtectedRoute>} />
+        <Route path="/admin/board" element={<ProtectedRoute><AdminRequirementBoard /></ProtectedRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

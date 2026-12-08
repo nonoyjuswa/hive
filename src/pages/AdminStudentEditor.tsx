@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
-  Check,
   CircleAlert,
   LockKeyhole,
   Pencil,
@@ -26,10 +25,12 @@ import type {
 import { formatPeso } from '../utils/currency'
 import { canDeleteItem, canEditItem } from '../utils/permissions'
 import { calculateStudentStatus } from '../utils/status'
+import { ItemStatusCapsule } from '../components/ui/ItemStatusCapsule'
+import type { ItemStatus } from '../types/database'
 
 const categories: { value: ClearanceCategory; label: string }[] = [
   { value: 'student_council', label: 'Student Council' },
-  { value: 'minor_org', label: 'Minor Orgs' },
+  { value: 'minor_org', label: 'Organizations (CSS & CCISC)' },
   { value: 'class', label: 'Class' },
 ]
 
@@ -56,8 +57,8 @@ interface ClearanceItemSectionProps {
   pendingItemIds: Set<string>
   onAdd: () => void
   onEdit: (item: ClearanceItem) => void
-  onToggle: (item: ClearanceItem) => void
   onDelete: (item: ClearanceItem) => void
+  setStatus: (itemId: string, status: ItemStatus, details: { note: string; receipt_ref: string; paid_on: string; receipt_amount: number; legacy: boolean }) => Promise<{ ok: boolean; error: string | null }>
 }
 
 function ClearanceItemSection({
@@ -68,9 +69,9 @@ function ClearanceItemSection({
   profile,
   mayor,
   pendingItemIds,
+  setStatus,
   onAdd,
   onEdit,
-  onToggle,
   onDelete,
 }: ClearanceItemSectionProps) {
   const typeInfo = itemTypes.find((type) => type.value === itemType)!
@@ -104,23 +105,6 @@ function ClearanceItemSection({
         <ul className="space-y-3">
           {items.map((item) => {
             const editable = canEditItem(profile, item)
-            const settledLabel =
-              item.item_type === 'requirement'
-                ? item.is_settled
-                  ? 'Done'
-                  : 'Missing'
-                : item.is_settled
-                  ? 'Paid'
-                  : 'Unpaid'
-            const toggleAction =
-              item.item_type === 'requirement'
-                ? item.is_settled
-                  ? 'Mark as missing'
-                  : 'Mark as done'
-                : item.is_settled
-                  ? 'Mark as unpaid'
-                  : 'Mark as paid'
-
             return (
               <li
                 key={item.id}
@@ -142,24 +126,33 @@ function ClearanceItemSection({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={item.is_settled}
-                      aria-label={`${toggleAction}: ${item.title}`}
-                      title={!editable ? 'No permission to edit this item' : undefined}
-                      disabled={!editable || pendingItemIds.has(item.id)}
-                      onClick={() => onToggle(item)}
-                      className={`flex min-h-12 min-w-28 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-70 ${
-                        item.is_settled
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                          : 'border-amber-200 bg-amber-50 text-amber-950'
-                      }`}
-                    >
-                      {!editable && <LockKeyhole aria-hidden="true" size={16} />}
-                      {item.is_settled && <Check aria-hidden="true" size={16} />}
-                      {settledLabel}
-                    </button>
+                    {editable ? (
+                      <select
+                        aria-label={`Status for ${item.title}`}
+                        disabled={pendingItemIds.has(item.id)}
+                        value={item.status}
+                        onChange={(event) => {
+                          const status = event.target.value as ItemStatus
+                          void setStatus(item.id, status, {
+                            note: item.note ?? '',
+                            receipt_ref: item.receipt_ref ?? '',
+                            paid_on: item.paid_on ?? '',
+                            receipt_amount: Number(item.receipt_amount ?? item.amount ?? 0),
+                            legacy: item.source === 'legacy',
+                          }).then((result) => {
+                            if (!result.ok) window.alert(result.error)
+                          })
+                        }}
+                        className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold"
+                      >
+                        <option value="complete">{item.item_type === 'requirement' ? 'Done' : 'Paid'}</option>
+                        <option value="lacking">{item.item_type === 'requirement' ? 'Missing' : 'Unpaid'}</option>
+                        <option value="pending">Pending</option>
+                        <option value="exempt">Exempt</option>
+                      </select>
+                    ) : (
+                      <ItemStatusCapsule status={item.status} itemType={item.item_type} />
+                    )}
 
                     {!editable && (
                       <span className="sr-only">No permission to edit this item</span>
@@ -211,7 +204,7 @@ export default function AdminStudentEditor() {
     loading,
     error,
     refetch,
-    toggleSettled,
+    setStatus,
     addItem,
     updateItem,
     deleteItem,
@@ -243,25 +236,6 @@ export default function AdminStudentEditor() {
     )
   }, [organizations, profile])
 
-  async function handleToggle(item: ClearanceItem) {
-    const nextValue = !item.is_settled
-    const result = await toggleSettled(item.id, nextValue)
-    if (!result.ok) {
-      showToast(result.error ?? 'Not allowed to change this item.', 'error')
-      return
-    }
-
-    const message =
-      item.item_type === 'requirement'
-        ? nextValue
-          ? 'Marked as done.'
-          : 'Marked as missing.'
-        : nextValue
-          ? 'Marked as paid.'
-          : 'Marked as unpaid.'
-    showToast(message)
-  }
-
   async function handleSaveItem(input: Parameters<typeof addItem>[0]) {
     const currentForm = formSelection
     if (!currentForm) {
@@ -273,6 +247,12 @@ export default function AdminStudentEditor() {
           title: input.title,
           description: input.description,
           amount: input.amount,
+          status: input.status,
+          note: input.note,
+          receipt_ref: input.receipt_ref,
+          paid_on: input.paid_on,
+          receipt_amount: input.receipt_amount,
+          legacy: input.legacy,
         })
       : await addItem(input)
 
@@ -327,8 +307,8 @@ export default function AdminStudentEditor() {
                 item,
               })
             }
-            onToggle={(item) => void handleToggle(item)}
             onDelete={setItemToDelete}
+            setStatus={setStatus}
           />
         ))}
       </div>

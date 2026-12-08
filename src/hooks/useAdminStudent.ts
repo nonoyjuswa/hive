@@ -7,6 +7,7 @@ import type {
   Organization,
   Profile,
   Student,
+  ItemStatus,
 } from '../types/database'
 import { canDeleteItem } from '../utils/permissions'
 
@@ -17,12 +18,24 @@ export interface ItemInput {
   title: string
   description: string
   amount: number
+  status: ItemStatus
+  note: string
+  receipt_ref: string
+  paid_on: string
+  receipt_amount: number
+  legacy: boolean
 }
 
 export interface ItemUpdate {
   title: string
   description: string
   amount: number
+  status: ItemStatus
+  note: string
+  receipt_ref: string
+  paid_on: string
+  receipt_amount: number
+  legacy: boolean
 }
 
 export interface MutationResult {
@@ -200,6 +213,86 @@ export function useAdminStudent(
     }
   }
 
+  async function setStatus(
+    itemId: string,
+    status: ItemStatus,
+    details: {
+      note: string
+      receipt_ref: string
+      paid_on: string
+      receipt_amount: number
+      legacy: boolean
+    },
+  ): Promise<MutationResult> {
+    const previous = currentRequest?.items.find((item) => item.id === itemId)
+    if (!previous) return { ok: false, error: EMPTY_REQUEST_MESSAGE }
+
+    if (status === 'exempt' && !details.note.trim()) {
+      return { ok: false, error: 'Exempt items require a note.' }
+    }
+    if (
+      previous.item_type !== 'requirement' &&
+      status === 'complete' &&
+      !details.legacy &&
+      (!details.receipt_ref.trim() || !details.paid_on || details.receipt_amount < 0)
+    ) {
+      return { ok: false, error: 'Paid fees and penalties require a receipt reference, date, and amount.' }
+    }
+
+    const optimistic: ClearanceItem = {
+      ...previous,
+      status,
+      is_settled: status === 'complete' || status === 'exempt',
+      note: details.note.trim() || null,
+      receipt_ref: details.receipt_ref.trim() || null,
+      paid_on: details.paid_on || null,
+      receipt_amount: previous.item_type === 'requirement' ? null : details.receipt_amount,
+      source: details.legacy ? 'legacy' : previous.source,
+    }
+    updateItems((items) => items.map((item) => item.id === itemId ? optimistic : item))
+    setItemPending(itemId, true)
+
+    try {
+      const update: Record<string, unknown> = {
+        status,
+        is_settled: status === 'complete' || status === 'exempt',
+        note: details.note.trim() || null,
+        receipt_ref: details.receipt_ref.trim() || null,
+        paid_on: details.paid_on || null,
+      }
+      if (previous.item_type !== 'requirement') {
+        update.receipt_amount = details.receipt_amount
+      }
+      if (details.legacy) update.source = 'legacy'
+      if (status === 'complete' && previous.item_type !== 'requirement') {
+        if (profile?.role === 'mayor' || profile?.permissions.can_edit_financial) {
+          update.verified_by = profile.id
+          update.verified_at = new Date().toISOString()
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('clearance_items')
+        .update(update)
+        .eq('id', itemId)
+        .select('*')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) {
+        updateItems((items) => items.map((item) => item.id === itemId ? previous : item))
+        return { ok: false, error: EMPTY_REQUEST_MESSAGE }
+      }
+      updateItems((items) => items.map((item) => item.id === itemId ? data as ClearanceItem : item))
+      return { ok: true, error: null }
+    } catch (error) {
+      console.error('Unable to update clearance item status:', error)
+      updateItems((items) => items.map((item) => item.id === itemId ? previous : item))
+      return { ok: false, error: friendlyMutationError(error) }
+    } finally {
+      setItemPending(itemId, false)
+    }
+  }
+
   async function addItem(input: ItemInput): Promise<MutationResult> {
     if (!studentId) return { ok: false, error: 'Select a student first.' }
     try {
@@ -213,6 +306,13 @@ export function useAdminStudent(
           title: input.title.trim(),
           description: input.description.trim() || null,
           amount: input.item_type === 'requirement' ? 0 : input.amount,
+          status: input.status,
+          is_settled: input.status === 'complete' || input.status === 'exempt',
+          note: input.note.trim() || null,
+          receipt_ref: input.receipt_ref.trim() || null,
+          paid_on: input.paid_on || null,
+          receipt_amount: input.item_type === 'requirement' ? null : input.receipt_amount,
+          source: input.legacy ? 'legacy' : 'new',
         })
         .select('*')
         .maybeSingle()
@@ -244,6 +344,12 @@ export function useAdminStudent(
           title: input.title.trim(),
           description: input.description.trim() || null,
           amount: previous.item_type === 'requirement' ? 0 : input.amount,
+          status: input.status,
+          is_settled: input.status === 'complete' || input.status === 'exempt',
+          note: input.note.trim() || null,
+          receipt_ref: input.receipt_ref.trim() || null,
+          paid_on: input.paid_on || null,
+          receipt_amount: previous.item_type === 'requirement' ? null : input.receipt_amount,
         })
         .eq('id', itemId)
         .select('*')
@@ -299,6 +405,7 @@ export function useAdminStudent(
     error: currentRequest?.error ?? null,
     refetch,
     toggleSettled,
+    setStatus,
     addItem,
     updateItem,
     deleteItem,
