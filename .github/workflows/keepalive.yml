@@ -1,0 +1,36 @@
+name: Supabase keepalive
+
+# Optional: GitHub disables scheduled workflows after 60 days without repository activity.
+on:
+  schedule:
+    - cron: "30 3 * * 2,5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call public class progress RPC
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Keepalive failed: required Supabase secrets are missing."
+            exit 1
+          fi
+          status=$(curl -sS -o /tmp/keepalive-response.json -w "%{http_code}" \
+            -X POST \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            "$SUPABASE_URL/rest/v1/rpc/get_class_progress")
+          echo "Supabase response status: $status"
+          if [ "$status" != "200" ]; then
+            cat /tmp/keepalive-response.json
+            echo "Keepalive failed: expected HTTP 200."
+            exit 1
+          fi
