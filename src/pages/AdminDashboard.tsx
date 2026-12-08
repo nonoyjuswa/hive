@@ -189,6 +189,7 @@ export default function AdminDashboard() {
             <Link to="/admin/organizations" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Organizations</Link>
             <Link to="/admin/officers" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Officers</Link>
             <Link to="/admin/activity" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Activity</Link>
+            <Link to="/admin/reports" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Reports</Link>
             <Link to="/admin/data" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Import / Export</Link>
           </>}
         </div>

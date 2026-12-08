@@ -161,6 +161,7 @@ export interface ClearanceItemImportRow {
 }
 
 export interface LookupItem {
+  id: string
   category: ClearanceCategory
   org_name: string | null
   title: string
@@ -229,4 +230,22 @@ export interface PenaltyImportRow {
   voting_done: boolean
   designs_prep_done: boolean
   designs_setup_done: boolean
+}
+
+export interface MistakeReport {
+  id: string
+  student_id: string
+  item_id: string | null
+  message: string
+  status: 'open' | 'resolved'
+  created_at: string
+  resolved_at: string | null
+  resolved_by: string | null
+}
+
+export interface SystemReview {
+  id: string
+  rating: number
+  comment: string | null
+  created_at: string
 }

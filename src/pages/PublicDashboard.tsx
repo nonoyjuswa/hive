@@ -7,6 +7,7 @@ import { StudentRecord } from '../components/public/StudentRecord'
 import { CSS_OFFICIAL_URL, CCISC_OFFICIAL_URL } from '../config/links'
 import { useClassProgress } from '../hooks/useClassProgress'
 import { useStudentLookup } from '../hooks/useStudentLookup'
+import { ReviewForm } from '../components/public/ReviewForm'
 
 export default function PublicDashboard() {
   const classProgress = useClassProgress()
@@ -38,6 +39,7 @@ export default function PublicDashboard() {
               result={lookup.result}
               studentNumber={lookup.studentNumber}
               lastName={lookup.lastName}
+              pin={lookup.pin}
               refreshing={false}
               onRefresh={() => void lookup.refresh()}
               onClose={lookup.clear}
@@ -63,7 +65,10 @@ export default function PublicDashboard() {
         </div>
 
         <footer className="mt-9 flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:text-sm">
-          <p>Data from CSS and CCISC official lists</p>
+          <div className="space-y-4 sm:max-w-xl">
+            <p>Data from CSS and CCISC official lists</p>
+            <ReviewForm />
+          </div>
           <Link
             to="/admin/login"
             className="inline-flex min-h-11 items-center font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950"

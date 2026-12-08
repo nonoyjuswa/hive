@@ -6,11 +6,13 @@ import { StatusBadge } from '../ui/StatusBadge'
 import { PinDialog } from './PinDialog'
 import { ItemStatusCapsule } from '../ui/ItemStatusCapsule'
 import { PenaltyBreakdown } from './PenaltyBreakdown'
+import { ReportDialog } from './ReportDialog'
 
 interface StudentRecordProps {
   result: StudentLookupResult
   studentNumber: string
   lastName: string
+  pin: string
   refreshing: boolean
   onRefresh: () => void
   onClose: () => void
@@ -49,12 +51,14 @@ export function StudentRecord({
   result,
   studentNumber,
   lastName,
+  pin,
   refreshing,
   onRefresh,
   onClose,
 }: StudentRecordProps) {
   const [pinOpen, setPinOpen] = useState(false)
   const [hasPin, setHasPin] = useState(result.student.has_pin)
+  const [reportTarget, setReportTarget] = useState<{ itemId: string | null; title?: string } | null>(null)
   const organizations = new Map<string, LookupItem[]>()
 
   result.items.forEach((item) => {
@@ -94,7 +98,18 @@ export function StudentRecord({
               return (
                 <div key={itemType} className="space-y-2.5">
                   <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{itemTypeLabels[itemType]}</h4>
-                  {grouped.map((item, index) => <ItemCard key={`${item.title}-${index}`} item={item} />)}
+                  {grouped.map((item, index) => (
+                    <div key={`${item.title}-${index}`}>
+                      <ItemCard item={item} />
+                      <button
+                        type="button"
+                        onClick={() => setReportTarget({ itemId: item.id ?? null, title: item.title })}
+                        className="min-h-11 px-2 text-sm font-medium text-slate-700 underline"
+                      >
+                        Report this item
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )
             })}
@@ -113,6 +128,7 @@ export function StudentRecord({
             <KeyRound aria-hidden="true" size={16} /> {hasPin ? 'Change or remove PIN' : 'Set PIN'}
           </button>
           <button type="button" onClick={onClose} className="min-h-12 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white">Close</button>
+          <button type="button" onClick={() => setReportTarget({ itemId: null })} className="min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Report a mistake</button>
         </div>
       </div>
       {pinOpen && (
@@ -125,6 +141,16 @@ export function StudentRecord({
             setHasPin(next)
             setPinOpen(false)
           }}
+        />
+      )}
+      {reportTarget && (
+        <ReportDialog
+          studentNumber={studentNumber}
+          lastName={lastName}
+          pin={pin}
+          itemId={reportTarget.itemId}
+          itemTitle={reportTarget.title}
+          onClose={() => setReportTarget(null)}
         />
       )}
     </section>

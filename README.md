@@ -1,12 +1,27 @@
 # Class Clearance Tracker
 
-Class Clearance Tracker helps a class monitor student clearance balances and remaining requirements. The public dashboard does not require a login. Mayors and scoped officers sign in to manage records.
+Class Clearance Tracker provides a private per-student clearance lookup, CSS penalty breakdowns, and tools for Mayors and scoped officers to manage requirements and records.
 
 ## Features by role
 
-- **Students and visitors:** search students, view status summaries, open student details, and refresh public results.
+- **Students:** look up only their own record using student number and last name, with an optional PIN.
+- **Students:** view item status, notes, receipts, and CSS penalty estimates; submit mistake reports and anonymous system reviews.
+- **Visitors:** view aggregate class progress without access to a public student list.
 - **Officers:** update only the categories, organizations, and item types assigned to them.
-- **Mayors:** manage students, organizations, officer access, imports and exports, and activity logs.
+- **Mayors:** manage students, organizations, officer access, requirement boards, reports, imports and exports, and activity logs.
+
+## Screenshots
+
+Placeholder: add screenshots of the public private-lookup page, CSS penalty breakdown, Requirement Board, and Mayor reports page after launch.
+
+## Launch checklist
+
+1. Run Supabase migrations `phase4a.sql`, `phase4b.sql`, `phase4c.sql`, and `phase4d.sql` in order.
+2. Delete sample students and clearance items from `supabase/seed.sql` before importing real records.
+3. Import the master student list, set student types, import clearance items, then import CSS penalties.
+4. Link the Treasurer as an officer with financial scope from the Officers page.
+5. Add the official URLs in `src/config/links.ts` and redeploy.
+6. On a phone, test lookup, PIN set/remove, mistake report, and refresh.
 
 ## Tech stack
 

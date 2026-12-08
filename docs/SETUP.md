@@ -13,7 +13,8 @@
 2. Paste the complete contents of `supabase/schema.sql`.
 3. Select **Run**. If this is the first run, all tables, functions, policies, and triggers should be created.
 4. Optionally paste and run `supabase/seed.sql`. Its fake records are labeled for testing and should be deleted before real use.
-5. After `supabase/schema.sql`, run `supabase/migrations/phase4a.sql` in the Supabase SQL Editor. This migration replaces the import functions and removes the public list functions.
+5. After `supabase/schema.sql`, run `supabase/migrations/phase4a.sql` in the Supabase SQL Editor. It replaces the import functions and removes the public list functions.
+6. Run `phase4b.sql`, `phase4c.sql`, and `phase4d.sql` in that order. These migrations add item statuses, CSS penalty breakdowns, reports, and reviews.
 
 ## 3. Find the browser API values
 
@@ -171,3 +172,5 @@ GitHub Pages deployment uses GitHub Actions. `npm run deploy` remains available 
 ### Removing sample data
 
 If you ran `supabase/seed.sql`, open `supabase/cleanup-sample-data.sql` in the SQL Editor. The file intentionally prints the sample records first. Review the preview, then run the cleanup statements.
+
+Delete the sample students and clearance items before importing real class data. Never add real rosters or private CSV files to the repository; `data/` and `*.private.csv` are ignored by Git.
