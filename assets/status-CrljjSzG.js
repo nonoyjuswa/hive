@@ -1,0 +1,1 @@
+function e(e){return e===0?`Cleared`:`With Lackings`}export{e as t};
