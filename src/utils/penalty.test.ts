@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PenaltyTier } from '../types/database'
-import { findTier, groupComparison, tierCost } from './penalty'
+import { findTier, groupComparison, groupGuide, tierCost } from './penalty'
 
 const tiers: PenaltyTier[] = [
   { id: 'i1', option: 'individual', min_penalties: 1, max_penalties: 1, items: [{ sort: 1, item_name: 'Set', qty: 1, unit_price: 125, detail: null }] },
@@ -31,5 +31,17 @@ describe('CSS penalty tiers', () => {
     expect(groupComparison(tiers, [1, 1])).toBeNull()
     expect(groupComparison(tiers, [1, 1, 1, 1, 1, 1])).toBeNull()
     expect(groupComparison(tiers, [7, 0, 0, 0, 0])).toBeNull()
+  })
+  it('builds an automatic group savings guide', () => {
+    expect(groupGuide(tiers, 1)).toEqual([])
+    expect(groupGuide(tiers, 2)).toContainEqual(expect.objectContaining({
+      size: 2,
+      combined: 4,
+      individualTotal: 350,
+      groupCost: 225,
+      savings: 125,
+      perPerson: 112.5,
+    }))
+    expect(groupGuide(tiers, 10)).toEqual([])
   })
 })

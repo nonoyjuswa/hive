@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabaseClient'
 import { downloadCsv, timestampedName, toCsv } from '../utils/csvExport'
 import { calculateStudentStatus } from '../utils/status'
 import type { ClearanceItem, Organization, Student } from '../types/database'
+import { amountRemaining } from '../utils/payments'
 
 const PAGE_SIZE = 1000
 
@@ -76,10 +77,10 @@ export function useExports() {
         const remaining = studentItems.filter((item) => !item.is_settled).length
         const unsettledFees = studentItems
           .filter((item) => !item.is_settled && item.item_type === 'fee')
-          .reduce((sum, item) => sum + Number(item.amount), 0)
+          .reduce((sum, item) => sum + amountRemaining(item), 0)
         const unsettledPenalties = studentItems
           .filter((item) => !item.is_settled && item.item_type === 'penalty')
-          .reduce((sum, item) => sum + Number(item.amount), 0)
+          .reduce((sum, item) => sum + amountRemaining(item), 0)
         return [
           student.student_number,
           student.full_name,
@@ -124,10 +125,12 @@ export function useExports() {
           item.title,
           item.description ?? '',
           item.amount,
+          item.amount_paid ?? 0,
+          amountRemaining(item),
         ]
       })
     downloadCsv(timestampedName('lackings-detail'), toCsv(
-      ['student_number', 'full_name', 'category', 'organization', 'item_type', 'title', 'description', 'amount'],
+      ['student_number', 'full_name', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'amount_paid', 'balance'],
       rows,
     ))
     return rows.length
@@ -156,9 +159,11 @@ export function useExports() {
       item.description ?? '',
       item.amount,
       item.is_settled ? 'yes' : 'no',
+      item.amount_paid ?? 0,
+      item.status,
     ])
     downloadCsv(timestampedName('all-items'), toCsv(
-      ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled'],
+      ['student_number', 'category', 'organization', 'item_type', 'title', 'description', 'amount', 'is_settled', 'amount_paid', 'status'],
       rows,
     ))
     return rows.length

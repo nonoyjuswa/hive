@@ -14,6 +14,7 @@ import type { ClearanceItem } from '../types/database'
 import { formatPeso } from '../utils/currency'
 import { CLEARANCE_LEVELS } from '../utils/levels'
 import { calculateStudentStatus } from '../utils/status'
+import { amountRemaining } from '../utils/payments'
 
 export default function AdminStudentEditor() {
   const { studentId } = useParams<{ studentId: string }>()
@@ -33,10 +34,10 @@ export default function AdminStudentEditor() {
   )
   const unsettledCount = items.filter((item) => !item.is_settled).length
   const balanceDue = items
-    .filter((item) => item.status === 'lacking' && Number(item.amount) > 0)
-    .reduce((sum, item) => sum + Number(item.amount), 0)
+    .filter((item) => item.status === 'lacking')
+    .reduce((sum, item) => sum + amountRemaining(item), 0)
 
-  async function saveAssignment(id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link'>) {
+  async function saveAssignment(id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link' | 'amount_paid' | 'receipt_ref' | 'paid_on'>) {
     const { data, error: updateError } = await supabase
       .from('clearance_items')
       .update(value)
@@ -106,7 +107,13 @@ export default function AdminStudentEditor() {
                       </div>
                       <div className="flex flex-wrap items-center gap-3">
                         <ItemStatusCapsule status={statuses.find((status) => status.key === item.status) ?? item.status}/>
-                        {Number(item.amount) > 0 && <span className="text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(item.amount))}</span>}
+                        {Number(item.amount) > 0 && (
+                          <span className="text-sm font-semibold tabular-nums text-slate-800">
+                            {Number(item.amount_paid ?? 0) > 0 && Number(item.amount_paid) < Number(item.amount)
+                              ? `₱${amountRemaining(item).toFixed(2)} remaining of ${formatPeso(Number(item.amount))}`
+                              : formatPeso(Number(item.amount))}
+                          </span>
+                        )}
                         <Link to={`/admin/tasks/${item.task_id}`} aria-label={`Open task board for ${item.title}`} className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><ArrowUpRight aria-hidden="true" size={18}/></Link>
                       </div>
                       {item.note && <p className="basis-full text-sm text-slate-600">{item.note}</p>}

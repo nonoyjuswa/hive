@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 import { usePenaltyTiers } from '../../hooks/usePenaltyTiers'
 import type { PenaltyTier, StudentPenalty } from '../../types/database'
 import { formatPeso } from '../../utils/currency'
-import { findTier, groupComparison, tierCost } from '../../utils/penalty'
+import { findTier, groupGuide, individualCost, tierCost } from '../../utils/penalty'
 
 export function PenaltyBreakdown({ penalty }: { penalty: StudentPenalty }) {
   const { load } = usePenaltyTiers()
   const [tiers, setTiers] = useState<PenaltyTier[]>([])
-  const [counts, setCounts] = useState([0, 0, 0, 0])
 
   useEffect(() => {
     void load().then(setTiers).catch((error) => console.error('Unable to load penalty tiers:', error))
@@ -15,10 +14,7 @@ export function PenaltyBreakdown({ penalty }: { penalty: StudentPenalty }) {
 
   const individualTier = findTier(tiers, 'individual', penalty.total_penalties)
   const offsets = penalty.offsets.filter((offset) => offset.done).length
-  const hasFriendCount = counts.some((count) => count > 0)
-  const comparison = hasFriendCount
-    ? groupComparison(tiers, [penalty.total_penalties, ...counts])
-    : null
+  const guide = groupGuide(tiers, penalty.total_penalties)
 
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
@@ -86,43 +82,27 @@ export function PenaltyBreakdown({ penalty }: { penalty: StudentPenalty }) {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 p-4">
-        <h4 className="text-sm font-semibold text-slate-800">Group estimate</h4>
-        <p className="mt-1 text-sm text-slate-600">Grouping with friends can lower your cost.</p>
-        <p className="mt-1 text-xs text-slate-500">
-          Enter up to 4 friends’ penalty counts. Your group has a maximum of 5 people.
-        </p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {counts.map((count, index) => (
-            <label key={index} className="text-xs text-slate-600">
-              Friend {index + 1}
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                aria-label={`Friend ${index + 1} penalty count`}
-                value={count || ''}
-                onChange={(event) => {
-                  const digits = event.target.value.replace(/\D/g, '').slice(0, 2)
-                  const nextCount = digits ? Number(digits) : 0
-                  setCounts((current) => current.map((value, itemIndex) => (
-                    itemIndex === index ? nextCount : value
-                  )))
-                }}
-                className="mt-1 h-12 w-full rounded-xl border border-slate-300 px-3"
-              />
-            </label>
-          ))}
+      {guide.length > 0 && (
+        <div className="rounded-xl border border-slate-200 p-4">
+          <h4 className="text-sm font-semibold text-slate-800">Group savings guide</h4>
+          <p className="mt-1 text-sm text-slate-600">
+            If you group with classmates who have about the same number of penalties as you, you can split one bigger set and save.
+          </p>
+          <ul className="mt-3 space-y-2">
+            {guide.map((row) => {
+              const perPersonSaving = individualCost(tiers, penalty.total_penalties) - row.perPerson
+              return (
+                <li key={row.size} className="rounded-lg bg-slate-50 p-3 text-sm">
+                  <p className="font-semibold">{row.size} people · Group total {formatPeso(row.groupCost)}</p>
+                  <p className="mt-1">Your share: {formatPeso(row.perPerson)}</p>
+                  <p className="mt-1 text-emerald-800">Save {formatPeso(row.savings)} in total ({formatPeso(perPersonSaving)} each)</p>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-slate-500">Estimates only. Group total is paid by the whole group together; maximum 5 people.</p>
         </div>
-        {comparison && (
-          <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
-            <p>Combined: {comparison.combined} penalties</p>
-            <p className="mt-1">Individual total: <strong>{formatPeso(comparison.individualTotal)}</strong></p>
-            <p>Group total: <strong>{formatPeso(comparison.groupCost)}</strong></p>
-            <p className="mt-2 font-semibold text-emerald-800">Save {formatPeso(comparison.savings)}</p>
-          </div>
-        )}
-      </div>
+      )}
 
       <p className="text-xs text-slate-500">
         Imported {new Date(penalty.imported_at).toLocaleString()}

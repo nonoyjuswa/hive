@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabaseClient'
 import type { ClearanceItem, Student } from '../types/database'
 import { downloadCsv, timestampedName, toCsv } from '../utils/csvExport'
 import { levelLabel } from '../utils/levels'
+import { canEditItem } from '../utils/permissions'
 
 type FollowUpAssignment = ClearanceItem & {
   student: Pick<Student, 'id' | 'full_name' | 'student_number'>
@@ -102,6 +103,25 @@ export default function AdminFollowUp() {
     [assignments],
   )
 
+  const taskCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    visibleAssignments.forEach((item) => counts.set(item.task_title, (counts.get(item.task_title) ?? 0) + 1))
+    return [...counts.entries()]
+  }, [visibleAssignments])
+
+  async function markComplete(item: FollowUpAssignment) {
+    if (!canEditItem(profile, item)) return
+    const error = await saveAssignment(item.id, {
+      status: 'complete',
+      note: item.note,
+      link: item.link,
+      amount_paid: Number(item.amount_paid ?? item.amount),
+      receipt_ref: item.receipt_ref,
+      paid_on: item.paid_on,
+    })
+    if (error) showToast(error, 'error')
+  }
+
   async function copyNames() {
     const names = visibleAssignments.map((item) => item.student.full_name).join('\n')
     if (!names) {
@@ -143,7 +163,7 @@ export default function AdminFollowUp() {
     )
   }
 
-  async function saveAssignment(id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link'>) {
+  async function saveAssignment(id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link' | 'amount_paid' | 'receipt_ref' | 'paid_on'>) {
     const { data, error: updateError } = await supabase
       .from('clearance_items')
       .update(value)
@@ -174,7 +194,7 @@ export default function AdminFollowUp() {
         <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
           <Link to="/admin" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-600"><ArrowLeft aria-hidden="true" size={17}/>Dashboard</Link>
           <h1 className="mt-2 text-2xl font-semibold text-slate-950">Follow-up</h1>
-          <p className="mt-1 text-sm text-slate-600">Assignments currently in statuses marked as needing follow-up.</p>
+          <p className="mt-1 text-sm text-slate-600">Students who paid but still need something done (e.g. handover or ordering).</p>
         </div>
       </header>
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
@@ -196,6 +216,11 @@ export default function AdminFollowUp() {
             </select>
           </label>
         </div>
+        {taskCounts.length > 0 && (
+          <p className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
+            {taskCounts.map(([title, count]) => `${title}: ${count}`).join(', ')}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void copyNames()} disabled={!visibleAssignments.length} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"><Copy aria-hidden="true" size={16}/>Copy names</button>
           <button type="button" onClick={exportAssignments} disabled={!visibleAssignments.length} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-50"><ArrowDownToLine aria-hidden="true" size={16}/>Export CSV</button>
@@ -205,7 +230,7 @@ export default function AdminFollowUp() {
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[52rem] border-collapse text-left">
               <thead className="bg-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Student number</th><th className="px-4 py-3">Task</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Note</th></tr>
+                <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Student number</th><th className="px-4 py-3">Task</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Note</th><th className="px-4 py-3">Action</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {visibleAssignments.map((item) => (
@@ -215,6 +240,9 @@ export default function AdminFollowUp() {
                     <td className="px-4 py-3 text-sm text-slate-700">{item.task_title}<span className="block text-xs text-slate-500">{item.title}</span></td>
                     <td className="px-4 py-3"><ItemStatusCapsule status={allStatuses.find((status) => status.key === item.status) ?? item.status}/></td>
                     <td className="max-w-64 px-4 py-3 text-sm text-slate-600">{item.note || '—'}</td>
+                    <td className="px-4 py-3">
+                      <button type="button" disabled={!canEditItem(profile, item)} onClick={() => void markComplete(item)} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700 disabled:opacity-50">Mark complete</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

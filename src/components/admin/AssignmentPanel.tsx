@@ -12,7 +12,7 @@ interface AssignmentPanelProps {
   profile: Profile | null
   initialStatusKey?: string
   onClose: () => void
-  onSave: (id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link'>) => Promise<string | null>
+  onSave: (id: string, value: Pick<ClearanceItem, 'status' | 'note' | 'link' | 'amount_paid' | 'receipt_ref' | 'paid_on'>) => Promise<string | null>
 }
 
 interface HistoryEntry {
@@ -34,6 +34,9 @@ export function AssignmentPanel({
   const [status, setStatus] = useState(initialStatusKey ?? assignment.status)
   const [note, setNote] = useState(assignment.note ?? '')
   const [link, setLink] = useState(assignment.link ?? '')
+  const [amountPaid, setAmountPaid] = useState(String(Number(assignment.amount_paid ?? 0)))
+  const [receiptRef, setReceiptRef] = useState(assignment.receipt_ref ?? '')
+  const [paidOn, setPaidOn] = useState(assignment.paid_on ?? '')
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [loadingHistory, setLoadingHistory] = useState(true)
@@ -46,6 +49,13 @@ export function AssignmentPanel({
   )
   const editable = canEditItem(profile, assignment)
   const linkValid = !link.trim() || /^https?:\/\/\S+$/i.test(link.trim())
+  const numericAmountPaid = Number(amountPaid)
+  const amountPaidValid = assignment.amount <= 0 || (
+    amountPaid !== '' &&
+    Number.isFinite(numericAmountPaid) &&
+    numericAmountPaid >= 0 &&
+    numericAmountPaid <= Number(assignment.amount)
+  )
 
   useEffect(() => {
     let active = true
@@ -74,11 +84,18 @@ export function AssignmentPanel({
       showToast('The link must begin with http:// or https://.', 'error')
       return
     }
+    if (!amountPaidValid) {
+      showToast(`Amount paid must be from ₱0 to ₱${Number(assignment.amount).toFixed(2)}.`, 'error')
+      return
+    }
     setSaving(true)
     const error = await onSave(assignment.id, {
       status,
       note: note.trim() || null,
       link: link.trim() || null,
+      amount_paid: Number(assignment.amount) > 0 ? numericAmountPaid : 0,
+      receipt_ref: receiptRef.trim() || null,
+      paid_on: paidOn || null,
     })
     setSaving(false)
     if (error) {
@@ -130,7 +147,13 @@ export function AssignmentPanel({
             <select
               value={status}
               disabled={!editable || saving}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                const nextStatus = event.target.value
+                if (nextStatus === 'lacking' && Number(amountPaid) === Number(assignment.amount) && Number(assignment.amount) > 0) {
+                  setAmountPaid('0')
+                }
+                setStatus(nextStatus)
+              }}
               className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base"
             >
               {statuses.map((item) => (
@@ -139,6 +162,39 @@ export function AssignmentPanel({
             </select>
             {selectedStatus && <span className="mt-1 block font-normal text-slate-500">{selectedStatus.definition}</span>}
           </label>
+
+          {Number(assignment.amount) > 0 && (
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <label className="block text-sm font-semibold text-slate-800">
+                Amount paid so far (₱)
+                <input
+                  type="number"
+                  min={0}
+                  max={Number(assignment.amount)}
+                  step="0.01"
+                  value={amountPaid}
+                  disabled={!editable || saving}
+                  onChange={(event) => setAmountPaid(event.target.value)}
+                  className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"
+                />
+              </label>
+              {!amountPaidValid && <p className="text-sm text-rose-700">Enter an amount from 0 to {Number(assignment.amount).toFixed(2)}.</p>}
+              {status === 'lacking' && amountPaidValid && numericAmountPaid === Number(assignment.amount) && (
+                <p className="text-sm text-emerald-700">This will mark the item Complete.</p>
+              )}
+              <p className="text-sm font-semibold text-slate-800">
+                Remaining: ₱{Math.max(Number(assignment.amount) - (numericAmountPaid || 0), 0).toFixed(2)}
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm font-semibold text-slate-800">Receipt no.
+                  <input type="text" maxLength={100} value={receiptRef} disabled={!editable || saving} onChange={(event) => setReceiptRef(event.target.value)} className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"/>
+                </label>
+                <label className="block text-sm font-semibold text-slate-800">Date paid
+                  <input type="date" value={paidOn} disabled={!editable || saving} onChange={(event) => setPaidOn(event.target.value)} className="mt-1.5 min-h-12 w-full rounded-xl border border-slate-300 px-3 text-base"/>
+                </label>
+              </div>
+            </div>
+          )}
 
           <label className="block text-sm font-semibold text-slate-800">
             Note {selectedStatus?.requires_note ? '(required)' : '(optional)'}
@@ -192,7 +248,7 @@ export function AssignmentPanel({
         <footer className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="min-h-12 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700">Close</button>
           {editable && (
-            <button type="button" disabled={saving || !linkValid} onClick={() => void save()} className="min-h-12 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white disabled:opacity-60">
+            <button type="button" disabled={saving || !linkValid || !amountPaidValid} onClick={() => void save()} className="min-h-12 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white disabled:opacity-60">
               {saving ? 'Saving…' : 'Save assignment'}
             </button>
           )}

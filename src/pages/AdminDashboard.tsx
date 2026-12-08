@@ -19,6 +19,7 @@ import { describePermissions } from '../utils/permissions'
 import { filterStudents, type StudentStatusFilter } from '../utils/filterStudents'
 import { useToast } from '../hooks/useToast'
 import { calculateStudentStatus } from '../utils/status'
+import { amountRemaining } from '../utils/payments'
 
 interface AdminStudentSummary extends PublicStudentSummary {
   total_balance_due: number
@@ -42,7 +43,7 @@ async function fetchAdminDashboardData() {
       .order('full_name', { ascending: true }),
     supabase
       .from('clearance_items')
-      .select('student_id, item_type, amount, is_settled, status_id, status'),
+      .select('student_id, item_type, amount, amount_paid, is_settled, status_id, status'),
     supabase
       .from('organizations')
       .select('id, name, created_at')
@@ -58,7 +59,7 @@ async function fetchAdminDashboardData() {
   const activeStudents = (studentResult.data ?? []) as Student[]
   const items = (itemResult.data ?? []) as Pick<
     ClearanceItem,
-    'student_id' | 'item_type' | 'amount' | 'is_settled' | 'status_id' | 'status'
+    'student_id' | 'item_type' | 'amount' | 'amount_paid' | 'is_settled' | 'status_id' | 'status'
   >[]
   const followUpStatuses: FollowUpStatusCount[] = (statusResult.data ?? []).map((status) => ({
     ...status,
@@ -80,11 +81,8 @@ async function fetchAdminDashboardData() {
         (item) => !item.is_settled,
       ).length
       const totalBalanceDue = studentItems
-        .filter(
-          (item) =>
-            item.status === 'lacking',
-        )
-        .reduce((sum, item) => sum + Number(item.amount), 0)
+        .filter((item) => item.status === 'lacking')
+        .reduce((sum, item) => sum + amountRemaining(item), 0)
 
       return {
         student_id: student.id,
@@ -269,11 +267,11 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {followUpStatuses.length > 0 && (
+        {followUpStatuses.filter((status) => status.count > 0).length > 0 && (
           <section aria-label="Follow-up status counts" className="mb-6">
             <h2 className="mb-3 text-sm font-semibold text-slate-800">Follow-up by status</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {followUpStatuses.map((status) => (
+              {followUpStatuses.filter((status) => status.count > 0).map((status) => (
                 <Link key={status.id} to={`/admin/followup?status=${encodeURIComponent(status.id)}`} className="flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-400">
                   <ItemStatusCapsule status={status}/>
                   <span className="text-xl font-semibold tabular-nums text-slate-950">{status.count}</span>

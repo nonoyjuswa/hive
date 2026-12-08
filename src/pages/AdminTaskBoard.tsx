@@ -25,6 +25,10 @@ import { useToast } from '../hooks/useToast'
 import type { ClearanceStatus, StatusColor } from '../types/database'
 import { formatPeso } from '../utils/currency'
 import { levelLabel } from '../utils/levels'
+import { isPartiallyPaid } from '../utils/payments'
+import { taskExportCsv, taskExportFilename } from '../utils/taskTransfer'
+import { downloadCsv } from '../utils/csvExport'
+import { TaskImportDialog } from '../components/admin/TaskImportDialog'
 
 function AssignmentCardView({
   assignment,
@@ -81,7 +85,13 @@ function AssignmentCardView({
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <ItemStatusCapsule status={statusDetails ?? assignment.status}/>
-        {Number(assignment.amount) > 0 && <span className="text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(assignment.amount))}</span>}
+        {Number(assignment.amount) > 0 && (
+          <span className="text-sm font-semibold tabular-nums text-slate-800">
+            {isPartiallyPaid(assignment)
+              ? `₱${Number(assignment.amount_paid).toFixed(2)} / ₱${Number(assignment.amount).toFixed(2)}`
+              : formatPeso(Number(assignment.amount))}
+          </span>
+        )}
       </div>
       <label className="mt-3 block text-xs font-medium text-slate-600">
         Tap to move
@@ -145,6 +155,8 @@ export default function AdminTaskBoard() {
   const [newStatusBlocks, setNewStatusBlocks] = useState(true)
   const [newStatusFollowUp, setNewStatusFollowUp] = useState(false)
   const [creatingStatus, setCreatingStatus] = useState(false)
+  const [exportFilter, setExportFilter] = useState<'all' | 'settled' | 'unsettled'>('all')
+  const [importOpen, setImportOpen] = useState(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -243,6 +255,21 @@ export default function AdminTaskBoard() {
               {board.task.description && <p className="mt-1 max-w-3xl text-sm text-slate-600">{board.task.description}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
+              <label className="sr-only" htmlFor="task-export-filter">Export filter</label>
+              <select id="task-export-filter" value={exportFilter} onChange={(event) => setExportFilter(event.target.value as typeof exportFilter)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                <option value="all">All students</option>
+                <option value="settled">Settled only</option>
+                <option value="unsettled">Unsettled only</option>
+              </select>
+              <button
+                type="button"
+                title="Also works as the import template."
+                onClick={() => downloadCsv(taskExportFilename(board.task?.title ?? 'task'), taskExportCsv(board.assignments, statusHook.allowedStatuses, exportFilter))}
+                className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
+              >
+                Export CSV
+              </button>
+              {isMayor && <button type="button" onClick={() => setImportOpen(true)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Import updates</button>}
               <button type="button" aria-pressed={selectMode} onClick={() => { setSelectMode((value) => !value); setSelectedIds([]); setBulkStatusId('') }} className={`min-h-12 rounded-xl border px-4 text-sm font-semibold ${selectMode ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{selectMode ? 'Exit select mode' : 'Select'}</button>
               {isMayor && <button type="button" onClick={() => setShowStatusDialog(true)} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"><Plus aria-hidden="true" size={17}/>Add optional status</button>}
             </div>
@@ -376,6 +403,17 @@ export default function AdminTaskBoard() {
             </form>
           </section>
         </div>
+      )}
+      {importOpen && board.task && (
+        <TaskImportDialog
+          taskId={board.task.id}
+          taskTitle={board.task.title}
+          onClose={() => setImportOpen(false)}
+          onImported={() => {
+            void board.load()
+            showToast('Task updates imported.')
+          }}
+        />
       )}
       <Toast toast={toast} onDismiss={clearToast}/>
     </main>

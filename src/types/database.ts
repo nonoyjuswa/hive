@@ -92,6 +92,7 @@ export interface ClearanceItem {
   title: string
   description: string | null
   amount: number
+  amount_paid: number
   is_settled: boolean
   status: ItemStatus
   note: string | null
@@ -184,6 +185,39 @@ export interface ImportResult {
   orgs_created?: number
 }
 
+export interface TaskImportRow {
+  row: number
+  student_number?: string
+  full_name?: string
+  last_name?: string
+  first_name?: string
+  status?: string
+  amount_paid?: number
+  receipt_ref?: string
+  paid_on?: string
+  note?: string
+}
+
+export interface TaskImportPreviewRow {
+  row: number
+  student_name: string
+  student_number: string
+  old_amount_paid: number
+  new_amount_paid: number
+  old_status: string
+  new_status: string
+}
+
+export interface TaskImportResult {
+  ok: boolean
+  dry_run: boolean
+  updated: number
+  unchanged: number
+  errors: ImportError[]
+  errors_truncated: boolean
+  preview: TaskImportPreviewRow[]
+}
+
 export interface StudentImportRow {
   row: number
   student_number: string
@@ -217,6 +251,7 @@ export interface LookupItem {
   title: string
   description: string | null
   amount: number
+  amount_paid: number
   item_type: ItemType
   type_tag: ItemType
   due_date: string | null

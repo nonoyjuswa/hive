@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import type { ClearanceItem, ClearanceStatus, ClearanceTask, Student } from '../types/database'
 
 export interface AssignmentCard extends ClearanceItem {
-  student: Pick<Student, 'id' | 'full_name' | 'student_number'>
+  student: Pick<Student, 'id' | 'full_name' | 'student_number' | 'last_name' | 'first_name'>
 }
 
 const PAGE_SIZE = 1000
@@ -32,7 +32,7 @@ export function useTaskBoard(taskId: string | undefined) {
       const items = (itemResult.data ?? []) as ClearanceItem[]
       const studentIds = [...new Set(items.map((item) => item.student_id))]
       const studentResult = studentIds.length
-        ? await supabase.from('students').select('id,full_name,student_number').in('id', studentIds)
+        ? await supabase.from('students').select('id,full_name,student_number,last_name,first_name').in('id', studentIds)
         : { data: [], error: null }
       if (studentResult.error) throw studentResult.error
       const students = new Map((studentResult.data ?? []).map((student) => [student.id, student]))
@@ -70,7 +70,15 @@ export function useTaskBoard(taskId: string | undefined) {
     const previous = assignments
     setAssignments((current) => current.map((assignment) =>
       ids.includes(assignment.id)
-        ? { ...assignment, status: status.key, status_id: status.id, is_settled: !status.blocks_clearance }
+        ? {
+            ...assignment,
+            status: status.key,
+            status_id: status.id,
+            is_settled: !status.blocks_clearance,
+            amount_paid: status.key === 'complete' && Number(assignment.amount) > 0
+              ? Number(assignment.amount)
+              : assignment.amount_paid,
+          }
         : assignment,
     ))
     const { data, error: updateError } = await supabase
@@ -91,7 +99,7 @@ export function useTaskBoard(taskId: string | undefined) {
 
   async function updateAssignment(
     id: string,
-    update: Pick<ClearanceItem, 'status' | 'note' | 'link'>,
+    update: Pick<ClearanceItem, 'status' | 'note' | 'link' | 'amount_paid' | 'receipt_ref' | 'paid_on'>,
   ): Promise<string | null> {
     const { data, error: updateError } = await supabase
       .from('clearance_items')

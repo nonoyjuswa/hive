@@ -45,3 +45,30 @@ export function groupComparison(tiers: PenaltyTier[], counts: number[]) {
     savings: individualTotal - groupCost,
   }
 }
+
+export const MIN_PENALTIES_FOR_GROUP_GUIDE = 2
+
+export function groupGuide(
+  tiers: PenaltyTier[],
+  penalties: number,
+  maxSize = 5,
+): Array<{ size: number; combined: number; individualTotal: number; groupCost: number; savings: number; perPerson: number }> {
+  if (penalties < MIN_PENALTIES_FOR_GROUP_GUIDE || tiers.length === 0) return []
+  const individualTotal = individualCost(tiers, penalties)
+  if (individualTotal <= 0) return []
+
+  const result: Array<{ size: number; combined: number; individualTotal: number; groupCost: number; savings: number; perPerson: number }> = []
+  for (let size = 2; size <= Math.min(Math.max(maxSize, 2), 5); size += 1) {
+    const comparison = groupComparison(tiers, Array(size).fill(penalties))
+    if (!comparison || comparison.savings <= 0) continue
+    result.push({
+      size,
+      combined: comparison.combined,
+      individualTotal: comparison.individualTotal,
+      groupCost: comparison.groupCost,
+      savings: comparison.savings,
+      perPerson: comparison.groupCost / size,
+    })
+  }
+  return result
+}

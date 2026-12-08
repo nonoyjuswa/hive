@@ -9,6 +9,7 @@ import { StatusLegend } from '../ui/StatusLegend'
 import { PenaltyBreakdown } from './PenaltyBreakdown'
 import { ReportDialog } from './ReportDialog'
 import { levelLabel } from '../../utils/levels'
+import { amountRemaining, isPartiallyPaid } from '../../utils/payments'
 
 interface StudentRecordProps {
   result: StudentLookupResult
@@ -40,7 +41,28 @@ function ItemCard({ item }: { item: LookupItem }) {
         <ItemStatusCapsule status={item.status} />
       </div>
       {item.item_type !== 'requirement' && (
-        <p className="mt-3 text-sm font-semibold tabular-nums text-slate-800">{formatPeso(Number(item.amount))}</p>
+        <div className="mt-3">
+          <p className="text-sm font-semibold tabular-nums text-slate-800">
+            {isPartiallyPaid(item)
+              ? `Remaining: ${formatPeso(amountRemaining(item))}`
+              : formatPeso(Number(item.amount))}
+          </p>
+          {isPartiallyPaid(item) && (
+            <>
+              <p className="mt-1 text-xs text-slate-600">Paid ₱{Number(item.amount_paid).toFixed(2)} of ₱{Number(item.amount).toFixed(2)}</p>
+              <div
+                role="progressbar"
+                aria-label="Amount paid"
+                aria-valuemin={0}
+                aria-valuemax={Number(item.amount)}
+                aria-valuenow={Number(item.amount_paid)}
+                className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"
+              >
+                <div className="h-full bg-emerald-600" style={{ width: `${Math.min(100, Math.max(0, Number(item.amount_paid) / Number(item.amount) * 100))}%` }}/>
+              </div>
+            </>
+          )}
+        </div>
       )}
       {item.due_date && <p className="mt-2 text-xs text-slate-500">Due {new Date(`${item.due_date}T00:00:00`).toLocaleDateString()}</p>}
       {item.note && <p className="mt-2 text-sm text-slate-600">{item.note}</p>}
