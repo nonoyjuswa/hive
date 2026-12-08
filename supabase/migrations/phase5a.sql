@@ -194,7 +194,7 @@ select distinct
   ci.title,
   ci.description,
   ci.amount,
-  null,
+  null::date,
   '[]'::jsonb,
   'selected',
   false,
