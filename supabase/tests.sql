@@ -93,3 +93,24 @@ select 'CCISC has no organization' as check_name,
 
 select 'Every clearance item has a task' as check_name,
        not exists(select 1 from public.clearance_items where task_id is null) as passed;
+
+-- Phase 5B status access and assignment mapping.
+select 'anon import_clearance_items denied' as check_name,
+       not has_function_privilege('anon', 'public.import_clearance_items(jsonb,boolean,boolean)', 'EXECUTE') as passed;
+
+select 'anon enable_task_status denied' as check_name,
+       not has_function_privilege('anon', 'public.enable_task_status(uuid,uuid)', 'EXECUTE') as passed;
+
+select 'anon lookup_student allowed' as check_name,
+       has_function_privilege('anon', 'public.lookup_student(text,text,text)', 'EXECUTE') as allowed;
+
+select 'Core and optional statuses seeded' as check_name,
+       (
+         select count(*) = 6
+         from public.statuses
+         where (scope = 'core' and key in ('complete','lacking','pending','exempt'))
+            or (scope = 'optional' and key in ('paid_not_received','paid_not_on_list'))
+       ) as passed;
+
+select 'Every clearance item has a status id' as check_name,
+       not exists(select 1 from public.clearance_items where status_id is null) as passed;
