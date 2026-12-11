@@ -22,13 +22,14 @@ describe('task transfer', () => {
     expect(taskExportFilename('Pin / Shirt')).toContain('pin-shirt')
   })
 
-  it('guesses messy headers', () => {
-    expect(guessTaskMapping(['Student No.', 'Student Name', 'Amt Paid', 'OR #', 'Date Paid'])).toMatchObject({
+  it('guesses messy headers without false positives', () => {
+    expect(guessTaskMapping(['Student No.', 'Date Paid', 'Coordinator', 'Amt Paid', 'OR #'])).toMatchObject({
       student_number: 0,
-      amount_paid: 2,
-      receipt_ref: 3,
-      paid_on: 4,
+      paid_on: 1,
+      amount_paid: 3,
+      receipt_ref: 4,
     })
+    expect(guessTaskMapping(['Student No.', 'Coordinator'])).not.toHaveProperty('receipt_ref')
   })
 
   it('parses pesos, comma amounts, dates, and skips blanks', () => {
@@ -66,10 +67,20 @@ describe('task transfer', () => {
     ], { status: 0 }, { firstDataRow: 2, sumDuplicates: false })
     expect(noId.errors.some((error) => error.message.includes('identifier'))).toBe(true)
 
+    const onlyLast = buildTaskPayload([
+      ['Last Name', 'Status'],
+      ['Reyes', 'Lacking'],
+    ], { last_name: 0, status: 1 }, { firstDataRow: 2, sumDuplicates: false })
+    expect(onlyLast.errors.some((error) => error.message.includes('identifier'))).toBe(true)
+
     const badDate = buildTaskPayload([
       ['Student No.', 'Date Paid'],
       ['001', 'Dec 8'],
+      ['001', '13/31/2026'],
     ], { student_number: 0, paid_on: 1 }, { firstDataRow: 2, sumDuplicates: false })
-    expect(badDate.errors).toContainEqual({ row: 2, message: 'Use YYYY-MM-DD' })
+    expect(badDate.errors).toEqual([
+      { row: 2, message: 'Use YYYY-MM-DD' },
+      { row: 3, message: 'Use YYYY-MM-DD' },
+    ])
   })
 })

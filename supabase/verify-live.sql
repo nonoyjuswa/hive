@@ -57,9 +57,13 @@ select 'audit_logs_select_only' as check_name,
 
 select 'anon_execute_' || p.proname as check_name,
        case p.proname
-         when 'get_public_class_summary' then has_function_privilege('anon', p.oid, 'EXECUTE')
          when 'get_class_progress' then has_function_privilege('anon', p.oid, 'EXECUTE')
-         when 'get_student_breakdown' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'lookup_student' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'set_student_pin' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'submit_mistake_report' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'submit_review' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'get_penalty_tiers' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'get_source_links' then has_function_privilege('anon', p.oid, 'EXECUTE')
          else not has_function_privilege('anon', p.oid, 'EXECUTE')
        end as pass
 from pg_proc p
@@ -67,3 +71,6 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.prokind = 'f'
 order by p.proname;
+
+select 'anon_view_privilege:student_status' as check_name,
+       not has_table_privilege('anon', 'public.student_status', 'SELECT') as pass;

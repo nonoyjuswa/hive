@@ -37,7 +37,27 @@ Tasks are grouped under Student Council (CCISC), Organization (CSS), and Class (
 
 On a task board, the Mayor can enable shared optional statuses or create a task-only status. Status definitions explain whether a status blocks clearance or needs follow-up. A status used by an assignment cannot be disabled or deleted.
 
-Open **Follow-up** to filter by follow-up status, task, or student. The list can copy names or export the filtered assignments as CSV. Use the dashboard's per-status counters to open a pre-filtered follow-up list.
+Open **Follow-up** to filter by follow-up status, task, or student. The list can copy names or export the filtered assignments as CSV, and authorized officers can mark rows **Complete** directly from the table. Use the dashboard's per-status counters to open a pre-filtered follow-up list.
+
+### What Follow-up means
+
+**Follow-up** lists students who paid (or otherwise moved to a status marked *Needs follow-up*) but still need something done—for example, handing over a shirt or pin, confirming an order, or reconciling a payment not yet on the official Student Council list. Once that step is finished, click **Mark complete** on the row (or update the assignment from its panel) and it leaves the follow-up list.
+
+## Record a partial payment
+
+1. Open an assignment from a **Task board**, **Student editor**, or **Follow-up** list.
+2. For items with an amount greater than ₱0, enter **Amount paid so far (₱)** (from ₱0 up to the full amount due) and optionally fill in **Receipt no.** and **Date paid**.
+3. The panel displays the live remaining balance. If the status is **Lacking** and you enter the full amount due, saving automatically marks the assignment **Complete**.
+4. Switching a **Complete** item back to **Lacking** resets **Amount paid so far** to ₱0 so the balance due reflects the unpaid item again.
+
+## Update a task from the treasurer's record
+
+1. Open the task board for the task you want to update.
+2. Optionally select **All students**, **Settled only**, or **Unsettled only** and click **Export CSV**—this file also works as the import template. You can also upload the treasurer's CSV file directly.
+3. Click **Import updates** (Mayor only) and choose the CSV file.
+4. Map the columns (student number, full name, or last + first name, plus at least one update column such as `amount_paid`, `status`, `receipt_ref`, `paid_on`, or `note`), confirm **First data row**, and enable **This file lists each payment separately - add them up per student** if the file has multiple payment rows for the same student.
+5. Click **Preview** to inspect the dry-run summary, per-student before/after changes, and any row errors (download the error report CSV if needed, fix the file, and re-upload). Nothing is saved if any row has an error.
+6. Click **Import now** and confirm. Remember that **amount paid is a running total to date**, not just the latest installment—re-importing the same file with the same totals is safe and leaves unchanged rows untouched.
 
 ## Archive at semester end
 

@@ -254,24 +254,27 @@ export default function AdminTaskBoard() {
               <h1 className="mt-1 text-2xl font-semibold text-slate-950">{board.task.title}</h1>
               {board.task.description && <p className="mt-1 max-w-3xl text-sm text-slate-600">{board.task.description}</p>}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <label className="sr-only" htmlFor="task-export-filter">Export filter</label>
-              <select id="task-export-filter" value={exportFilter} onChange={(event) => setExportFilter(event.target.value as typeof exportFilter)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm">
-                <option value="all">All students</option>
-                <option value="settled">Settled only</option>
-                <option value="unsettled">Unsettled only</option>
-              </select>
-              <button
-                type="button"
-                title="Also works as the import template."
-                onClick={() => downloadCsv(taskExportFilename(board.task?.title ?? 'task'), taskExportCsv(board.assignments, statusHook.allowedStatuses, exportFilter))}
-                className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
-              >
-                Export CSV
-              </button>
-              {isMayor && <button type="button" onClick={() => setImportOpen(true)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Import updates</button>}
-              <button type="button" aria-pressed={selectMode} onClick={() => { setSelectMode((value) => !value); setSelectedIds([]); setBulkStatusId('') }} className={`min-h-12 rounded-xl border px-4 text-sm font-semibold ${selectMode ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{selectMode ? 'Exit select mode' : 'Select'}</button>
-              {isMayor && <button type="button" onClick={() => setShowStatusDialog(true)} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"><Plus aria-hidden="true" size={17}/>Add optional status</button>}
+            <div className="flex flex-col items-start gap-1.5 sm:items-end">
+              <div className="flex flex-wrap gap-2">
+                <label className="sr-only" htmlFor="task-export-filter">Export filter</label>
+                <select id="task-export-filter" value={exportFilter} onChange={(event) => setExportFilter(event.target.value as typeof exportFilter)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-sm">
+                  <option value="all">All students</option>
+                  <option value="settled">Settled only</option>
+                  <option value="unsettled">Unsettled only</option>
+                </select>
+                <button
+                  type="button"
+                  title="Also works as the import template."
+                  onClick={() => downloadCsv(taskExportFilename(board.task?.title ?? 'task'), taskExportCsv(board.assignments, statusHook.allowedStatuses, exportFilter))}
+                  className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"
+                >
+                  Export CSV
+                </button>
+                {isMayor && <button type="button" onClick={() => setImportOpen(true)} className="min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">Import updates</button>}
+                <button type="button" aria-pressed={selectMode} onClick={() => { setSelectMode((value) => !value); setSelectedIds([]); setBulkStatusId('') }} className={`min-h-12 rounded-xl border px-4 text-sm font-semibold ${selectMode ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>{selectMode ? 'Exit select mode' : 'Select'}</button>
+                {isMayor && <button type="button" onClick={() => setShowStatusDialog(true)} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700"><Plus aria-hidden="true" size={17}/>Add optional status</button>}
+              </div>
+              <p className="text-xs text-slate-500">Export CSV: Also works as the import template.</p>
             </div>
           </div>
           <label className="mt-4 block max-w-lg text-sm font-medium text-slate-700">

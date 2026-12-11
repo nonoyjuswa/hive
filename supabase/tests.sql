@@ -28,13 +28,9 @@ select 'anon.audit_logs' as check_name,
        has_table_privilege('anon', 'public.audit_logs', 'UPDATE') as update_priv,
        has_table_privilege('anon', 'public.audit_logs', 'DELETE') as delete_priv;
 
--- Anon is allowed only on the three public summary/breakdown RPCs.
-select 'anon public summary' as check_name,
-       has_function_privilege('anon', 'public.get_public_class_summary()', 'EXECUTE') as allowed;
+-- Anon is allowed on the public progress summary RPC (public summary/breakdown RPCs were removed in Phase 4A).
 select 'anon class progress' as check_name,
        has_function_privilege('anon', 'public.get_class_progress()', 'EXECUTE') as allowed;
-select 'anon student breakdown' as check_name,
-       has_function_privilege('anon', 'public.get_student_breakdown(uuid)', 'EXECUTE') as allowed;
 
 -- Administrative/import functions must deny anon.
 select 'anon import_students denied' as check_name,
@@ -62,11 +58,11 @@ select 'anon list_officers denied' as check_name,
 select 'anon students select denied' as check_name,
        has_table_privilege('anon', 'public.students', 'SELECT') as allowed;
 
-select 'anon get_public_class_summary denied' as check_name,
-       has_function_privilege('anon', 'public.get_public_class_summary()', 'EXECUTE') as allowed;
+select 'get_public_class_summary removed' as check_name,
+       to_regprocedure('public.get_public_class_summary()') is null as passed;
 
-select 'anon get_student_breakdown denied' as check_name,
-       has_function_privilege('anon', 'public.get_student_breakdown(uuid)', 'EXECUTE') as allowed;
+select 'get_student_breakdown removed' as check_name,
+       to_regprocedure('public.get_student_breakdown(uuid)') is null as passed;
 
 -- Replace values below with a real active student's details.
 -- Wrong last name must return not_found and must not reveal whether the number exists.
@@ -153,4 +149,21 @@ select 'anon penalty_tier_counts denied' as check_name,
        not has_function_privilege('anon', 'public.penalty_tier_counts()', 'EXECUTE') as passed;
 
 select 'anon lookup_student allowed' as check_name,
-       has_function_privilege('anon', 'public.lookup_student(text,text,text)', 'EXECUTE') as passed;
+       has_function_privilege('anon', 'public.lookup_student(text,text,text)', 'EXECUTE') as allowed;
+
+-- Phase 6A partial payments and task import checks.
+select 'anon import_task_updates denied' as check_name,
+       not has_function_privilege('anon', 'public.import_task_updates(uuid,jsonb,boolean)', 'EXECUTE') as passed;
+
+select 'No clearance item has amount_paid exceeding amount' as check_name,
+       not exists(
+         select 1 from public.clearance_items
+         where amount_paid < 0 or amount_paid > amount
+       ) as passed;
+
+select 'clearance_items_amount_paid_check exists' as check_name,
+       exists(
+         select 1 from pg_constraint
+         where conname = 'clearance_items_amount_paid_check'
+           and conrelid = 'public.clearance_items'::regclass
+       ) as passed;

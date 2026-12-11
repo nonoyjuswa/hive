@@ -77,11 +77,11 @@ export function guessTaskMapping(headerRow: string[]): TaskTransferMapping {
     else if (mapping.full_name === undefined && /^(full name|name|student name)$/i.test(header)) mapping.full_name = index
     else if (mapping.last_name === undefined && /^(last name|surname|family name)$/i.test(header)) mapping.last_name = index
     else if (mapping.first_name === undefined && /^(first name|given name)$/i.test(header)) mapping.first_name = index
-    else if (mapping.amount_paid === undefined && /(amt paid|amount paid|paid|payment)/i.test(header)) mapping.amount_paid = index
+    else if (mapping.paid_on === undefined && /\b(date paid|payment date|paid on|date)\b/i.test(header)) mapping.paid_on = index
+    else if (mapping.amount_paid === undefined && /\b(amt paid|amount paid|paid|payment)\b/i.test(header)) mapping.amount_paid = index
     else if (mapping.status === undefined && /^status$|^state$/.test(header)) mapping.status = index
-    else if (mapping.receipt_ref === undefined && /(receipt|or ?#?|reference)/i.test(header)) mapping.receipt_ref = index
-    else if (mapping.paid_on === undefined && /(date paid|payment date|paid on|date)/i.test(header)) mapping.paid_on = index
-    else if (mapping.note === undefined && /(note|remarks|remark)/i.test(header)) mapping.note = index
+    else if (mapping.receipt_ref === undefined && (/\b(receipt|or|or no|or number|reference)\b/i.test(header) || /\bor\s*#/i.test(rawHeader))) mapping.receipt_ref = index
+    else if (mapping.note === undefined && /\b(note|notes|remarks|remark)\b/i.test(header)) mapping.note = index
   })
   return mapping
 }
@@ -102,13 +102,11 @@ export function buildTaskPayload(
 ) {
   const payload: TaskImportRow[] = []
   const errors: Array<{ row: number; message: string }> = []
-  const identifiers = [
-    mapping.student_number,
-    mapping.full_name,
-    mapping.last_name,
-    mapping.first_name,
-  ].every((value) => value === undefined)
-  if (identifiers) errors.push({ row: options.firstDataRow, message: 'Map at least one student identifier column.' })
+  const hasIdentifier =
+    mapping.student_number !== undefined ||
+    mapping.full_name !== undefined ||
+    (mapping.last_name !== undefined && mapping.first_name !== undefined)
+  if (!hasIdentifier) errors.push({ row: options.firstDataRow, message: 'Map at least one student identifier column.' })
   const dataColumns = ['amount_paid', 'status', 'receipt_ref', 'paid_on', 'note']
     .every((field) => mapping[field as keyof TaskTransferMapping] === undefined)
   if (dataColumns) errors.push({ row: options.firstDataRow, message: 'Map at least one update column.' })
@@ -137,7 +135,23 @@ export function buildTaskPayload(
         else {
           const match = rawDate.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
           if (!match) errors.push({ row: rowNumber, message: 'Use YYYY-MM-DD' })
-          else row.paid_on = `${match[3]}-${match[1].padStart(2, '0')}-${match[2].padStart(2, '0')}`
+          else {
+            const month = Number(match[1])
+            const day = Number(match[2])
+            const year = Number(match[3])
+            const parsed = new Date(Date.UTC(year, month - 1, day))
+            if (
+              month < 1 || month > 12 ||
+              day < 1 || day > 31 ||
+              parsed.getUTCFullYear() !== year ||
+              parsed.getUTCMonth() !== month - 1 ||
+              parsed.getUTCDate() !== day
+            ) {
+              errors.push({ row: rowNumber, message: 'Use YYYY-MM-DD' })
+            } else {
+              row.paid_on = `${match[3]}-${match[1].padStart(2, '0')}-${match[2].padStart(2, '0')}`
+            }
+          }
         }
       }
     }

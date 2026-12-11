@@ -20,13 +20,13 @@ Mistake reports use the same identity verification before recording a report and
 
 ## Tasks, assignments, and statuses
 
-Tasks define reusable clearance work and each student's clearance item is an assignment linked to one task. Tasks are grouped by Student Council, organization, and class level. Administrators manage tasks from the Tasks page; assignment status changes are made on a task board or from a student's assignment list.
+Tasks define reusable clearance work and each student's clearance item is an assignment linked to one task. Tasks are grouped by Student Council, organization, and class level. Administrators manage tasks from the Tasks page; assignment status changes and partial payments (`amount_paid`, constrained between `0` and `amount`) are made on a task board, from a student's assignment list, or via per-task CSV updates (`import_task_updates`). Database triggers auto-complete `lacking` items when `amount_paid` reaches `amount` and subtract `amount_paid` from each student's remaining balance due.
 
 Statuses are database records with a display name, color, definition, and clearance/follow-up behavior. Core statuses are shared, optional statuses are enabled per task, and task-only statuses are scoped to one task. Database triggers validate that an assignment can use its status, require notes when configured, and synchronize the compatibility `is_settled` field from `blocks_clearance`. Assignment status changes are audited. Public lookup returns status metadata and task reference links without granting direct public access to student or clearance-item tables.
 
 ## CSS penalties
 
-Penalty records store 18 attendance cells grouped into configurable events, three offset-task flags, and a source filename. Triggers derive event absence counts and `total_penalties`; tier and cost estimates are read from `penalty_tiers`, so they are not duplicated on student records. The Mayor's import RPC validates a full file before replacing the prior records and synchronizes the CSS penalty task assignments. RLS keeps imported records and filenames private; the public lookup returns only the matched student's event counts, offset states, totals, and official sheet URL. Group estimates compare up to five people and require at least three combined penalties.
+Penalty records store 18 attendance cells grouped into configurable events, three offset-task flags, and a source filename. Triggers derive event absence counts and `total_penalties`; tier and cost estimates are read from `penalty_tiers`, so they are not duplicated on student records. The Mayor's import RPC validates a full file before replacing the prior records and synchronizes the CSS penalty task assignments. RLS keeps imported records and filenames private; the public lookup returns only the matched student's event counts, offset states, totals, and official sheet URL. When a student has two or more penalties, the breakdown automatically displays a group savings guide estimating per-person costs and savings for groups of 2 to 5 classmates with similar penalty counts.
 
 ## No public student list
 

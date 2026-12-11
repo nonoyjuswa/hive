@@ -16,6 +16,7 @@
 5. After `supabase/schema.sql`, run `supabase/migrations/phase4a.sql` in the Supabase SQL Editor. It replaces the import functions and removes the public list functions.
 6. Run `phase4b.sql`, `phase4c.sql`, and `phase4d.sql` in that order. These migrations add item statuses, CSS penalty breakdowns, reports, and reviews.
 7. Before Phase 5, back up Supabase and export **All items** and **Students**. Run `phase5a_enum.sql` by itself, then `phase5a.sql`, `phase5b.sql`, and `phase5c.sql` in order. Verify each migration before continuing; do not rerun the enum migration when retrying a corrected main migration.
+8. After `phase5c.sql` is verified, back up Supabase and export **All items** and **Students** again, then run `phase6a.sql` in the SQL Editor. Finally run `supabase/tests.sql` and `supabase/verify-live.sql` to verify partial payments, `import_task_updates`, and permissions.
 
 ## 3. Find the browser API values
 
