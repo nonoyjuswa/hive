@@ -254,6 +254,7 @@ export interface LookupItem {
   amount_paid: number
   item_type: ItemType
   type_tag: ItemType
+  is_system?: boolean
   due_date: string | null
   task_links: TaskLink[]
   link: string | null
@@ -305,11 +306,8 @@ export interface StudentPenalty {
     session_count: number
     absences: number
   }>
-  voting_done: boolean
-  designs_prep_done: boolean
-  designs_setup_done: boolean
   offsets: Array<{
-    key: 'voting' | 'designs_prep' | 'designs_setup'
+    key: string
     label: string
     done: boolean
   }>
@@ -322,16 +320,22 @@ export interface PenaltyImportRow {
   row: number
   last_name: string
   first_name: string
-  sessions: number[]
-  offset_voting: boolean
-  offset_designs_prep: boolean
-  offset_designs_setup: boolean
+  cells: Record<string, number | boolean>
 }
 
 export interface PenaltyEventSettings {
-  key: 'u_week' | 'general_assembly' | 'alt_tab'
+  key: string
   label: string
-  sessions: number[]
+}
+
+export interface PenaltyColumn {
+  id: string
+  key: string
+  label: string
+  kind: 'attendance' | 'offset'
+  event_key: string | null
+  sort: number
+  is_active: boolean
 }
 
 export interface PenaltyTierCount {
@@ -356,6 +360,7 @@ export interface PenaltyImportResult {
   errors: Array<{ row: number; message: string }>
   errors_truncated: boolean
   source_filename?: string | null
+  columns_added?: number
 }
 
 export interface MistakeReport {

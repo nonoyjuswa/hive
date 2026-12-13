@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest'
+import type { PenaltyColumn } from '../types/database'
 import {
   buildRowsFromRaw,
   buildRowsFromTemplate,
+  detectColumns,
   parseAttendanceCell,
   parseOffsetCell,
-  PENALTY_TEMPLATE_HEADERS,
+  penaltyTemplateHeaders,
+  slugifyColumnKey,
 } from './penaltyImport'
+
+function column(
+  key: string,
+  label: string,
+  kind: PenaltyColumn['kind'],
+  sort: number,
+  isActive = true,
+): PenaltyColumn {
+  return {
+    id: key,
+    key,
+    label,
+    kind,
+    event_key: kind === 'attendance' ? 'attendance' : null,
+    sort,
+    is_active: isActive,
+  }
+}
 
 describe('penalty import parsing', () => {
   it('accepts only blank, zero, and one attendance values', () => {
@@ -25,68 +46,99 @@ describe('penalty import parsing', () => {
     }
   })
 
-  it('builds template rows with absent attendance defaulting to zero', () => {
-    const row = {
-      last_name: 'Dela Cruz',
-      first_name: 'Juan',
-      s1_in: '1',
-      s1_out: '0',
-      offset_voting: 'Done',
-      offset_designs_prep: 'not done',
-      offset_designs_setup: '',
-    }
-    const result = buildRowsFromTemplate([row])
-    expect(result.errors).toEqual([])
-    expect(result.payload[0]).toMatchObject({
-      row: 2,
-      last_name: 'Dela Cruz',
-      first_name: 'Juan',
-      sessions: [1, 0, ...Array.from({ length: 16 }, () => 0)],
-      offset_voting: true,
-      offset_designs_prep: false,
-      offset_designs_setup: false,
-    })
-    expect(PENALTY_TEMPLATE_HEADERS).toHaveLength(23)
+  it('slugifies headers and limits keys to 40 characters', () => {
+    expect(slugifyColumnKey('S10 In')).toBe('s10_in')
+    expect(slugifyColumnKey('10th Session')).toBe('c_10th_session')
+    expect(slugifyColumnKey('A'.repeat(50))).toHaveLength(40)
   })
 
-  it('reports invalid template cells and supports raw-sheet mappings', () => {
-    const invalid = buildRowsFromTemplate([{
-      last_name: 'Santos',
-      first_name: 'Maria',
-      s1_in: 'present',
+  it('builds ordered template headers from active columns', () => {
+    const columns = [
+      column('design_prep', 'Design prep', 'offset', 9),
+      column('s2_in', 'Session 2 In', 'attendance', 2),
+      column('voting', 'Voting', 'offset', 7),
+      column('s1_in', 'Session 1 In', 'attendance', 1),
+      column('unused', 'Unused', 'attendance', 3, false),
+    ]
+    expect(penaltyTemplateHeaders(columns)).toEqual([
+      'last_name', 'first_name', 's1_in', 's2_in', 'offset_voting', 'offset_design_prep',
+    ])
+  })
+
+  it('detects existing keys, offset headers, unknowns, and missing active columns', () => {
+    const columns = [
+      column('s1_in', 'Session 1 In', 'attendance', 1),
+      column('s2_in', 'Session 2 In', 'attendance', 2),
+      column('voting', 'Voting', 'offset', 101),
+    ]
+    const detected = detectColumns(
+      ['last_name', 'first_name', 's1_in', 'offset_voting', 'S10 In'],
+      columns,
+    )
+    expect(detected.matched.map((item) => item.column.key)).toEqual(['s1_in', 'voting'])
+    expect(detected.unknown).toEqual([{
+      header: 'S10 In',
+      index: 4,
+      suggestedKey: 's10_in',
+      suggestedKind: 'attendance',
     }])
-    expect(invalid.errors).toContainEqual({
+    expect(detected.missingActive.map((item) => item.key)).toEqual(['s2_in'])
+  })
+
+  it('builds template rows including resolved columns and labels cell errors', () => {
+    const columns = [column('s1_in', 'Session 1 In', 'attendance', 1)]
+    const headers = ['surname', 'given_name', 's1_in', 'S10 In']
+    const result = buildRowsFromTemplate(
+      [{
+        surname: 'Dela Cruz',
+        given_name: 'Juan',
+        s1_in: '1',
+        'S10 In': '0',
+      }],
+      headers,
+      columns,
+      [{ index: 3, key: 's10_in', kind: 'attendance', label: 'Session 10 In' }],
+    )
+    expect(result.errors).toEqual([])
+    expect(result.payload[0]).toEqual({
       row: 2,
-      message: 's1_in must be blank, 0, or 1.',
+      last_name: 'Dela Cruz',
+      first_name: 'Juan',
+      cells: { s1_in: 1, s10_in: 0 },
     })
 
-    const rawRow = [
-      'surname',
-      'given name',
-      ...Array.from({ length: 18 }, (_, index) => index === 3 ? '1' : ''),
-      'yes',
-      'no',
-      '',
+    const invalid = buildRowsFromTemplate(
+      [{ surname: 'Santos', given_name: 'Maria', s1_in: 'present' }],
+      headers,
+      columns,
+    )
+    expect(invalid.errors).toContainEqual({
+      row: 2,
+      message: 'Session 1 In must be blank, 0, or 1.',
+    })
+  })
+
+  it('builds raw rows from a per-column mapping', () => {
+    const columns = [
+      column('s1_in', 'Session 1 In', 'attendance', 1),
+      column('voting', 'Voting', 'offset', 101),
     ]
-    const raw = buildRowsFromRaw(
-      [['header'], rawRow],
+    const result = buildRowsFromRaw(
+      [['last', 'first', 'attendance', 'offset'], ['Santos', 'Maria', '1', 'Done']],
       {
         firstDataRow: 2,
         lastNameColumn: 0,
         firstNameColumn: 1,
-        firstAttendanceColumn: 2,
-        offsetVotingColumn: 20,
-        offsetDesignsPrepColumn: 21,
-        offsetDesignsSetupColumn: 22,
+        columnMap: { s1_in: 2, voting: 3 },
       },
+      columns,
     )
-    expect(raw.errors).toEqual([])
-    expect(raw.payload[0]).toMatchObject({
+    expect(result.errors).toEqual([])
+    expect(result.payload).toEqual([{
       row: 2,
-      sessions: [0, 0, 0, 1, ...Array.from({ length: 14 }, () => 0)],
-      offset_voting: true,
-      offset_designs_prep: false,
-      offset_designs_setup: false,
-    })
+      last_name: 'Santos',
+      first_name: 'Maria',
+      cells: { s1_in: 1, voting: true },
+    }])
   })
 })
