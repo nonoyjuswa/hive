@@ -473,7 +473,9 @@ security definer
 set search_path = public
 as $$
 begin
-  update public.penalty_records set cells = cells;
+  update public.penalty_records
+  set cells = cells
+  where student_id is not null;
   return null;
 end;
 $$;
