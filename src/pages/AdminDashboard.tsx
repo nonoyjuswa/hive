@@ -203,6 +203,7 @@ export default function AdminDashboard() {
           <Link to="/admin" className="min-h-12 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800">Students list</Link>
           <Link to="/admin/tasks" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Tasks</Link>
           <Link to="/admin/followup" className="flex min-h-12 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Follow-up<span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs tabular-nums text-amber-900">{followUpCount}</span></Link>
+          <Link to="/admin/penalty-overview" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Penalties</Link>
           {isMayor && <>
             <Link to="/admin/students" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Manage Students</Link>
             <Link to="/admin/organizations" className="min-h-12 rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50">Organizations</Link>
