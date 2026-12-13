@@ -138,7 +138,9 @@ begin
   for v_event in select value from jsonb_array_elements(new.events)
   loop
     if jsonb_typeof(v_event) is distinct from 'object'
-       or jsonb_object_length(v_event) <> 2 then
+       or not (v_event ? 'key')
+       or not (v_event ? 'label')
+       or v_event - 'key' - 'label' <> '{}'::jsonb then
       raise exception 'Each penalty event must contain only a key and label.';
     end if;
     v_key := nullif(trim(coalesce(v_event->>'key','')), '');
