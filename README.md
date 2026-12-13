@@ -20,7 +20,7 @@ Placeholder: add screenshots of the public private-lookup page, CSS penalty brea
 
 ## Launch checklist
 
-1. Back up Supabase and export the Students list and All items before migrations. Run Phase 5A's `phase5a_enum.sql` alone, then `phase5a.sql`, `phase5b.sql`, `phase5c.sql`, and `phase6a.sql` in order. Stop after each migration until its verification succeeds.
+1. Back up Supabase and export the Students list and All items before migrations. Run Phase 5A's `phase5a_enum.sql` alone, then `phase5a.sql`, `phase5b.sql`, `phase5c.sql`, and `phase6a.sql` in order. After Phase 6A is verified, run `phase7a.sql`, `phase7b.sql`, and `phase7c.sql` in order. Stop after each migration until its verification succeeds.
 2. Delete sample students and clearance items from `supabase/seed.sql` before importing real records.
 3. Import the master student list, set student types, import clearance items, then create tasks and student assignments.
 4. Link the Treasurer as an officer with financial scope from the Officers page.

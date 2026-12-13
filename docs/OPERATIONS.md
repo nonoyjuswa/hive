@@ -78,11 +78,12 @@ Export **All items** and the **Students** list for reporting or backup. Open exp
 
 1. Back up Supabase and export **All items** and **Students** before a replacement import.
 2. Keep the private roster export at `data/penalties-4b-template.csv`; `data/` is Git-ignored. Never commit the class file.
-3. Open **CSS penalties** as Mayor. Download the template for the exact 18 attendance columns, or upload the raw sheet export and map its rows and columns.
-4. Confirm the event-to-session assignments are correct. A session must belong to exactly one event. Save changed settings before previewing.
-5. Review the dry-run, especially any unmatched or ambiguous names, the computed totals, and the number of records that will be removed.
-6. Confirm only when the file is the complete, current list. A real import replaces prior penalty records and synchronizes the CSS penalty assignments.
-7. Compare at least five random student breakdowns with the official sheet. Costs are estimates from the current tier settings.
+3. Open **CSS penalties** as Mayor. Download the current template or upload the raw sheet export and map its name and penalty columns.
+4. On upload, unknown CSS columns are detected. Include each new column as **attendance** or **offset**, give it a label, and select an event for attendance columns; ignore headers that are not penalty data.
+5. Add columns in the **Penalty columns** section, rename them by editing their label, or deactivate them with the Active toggle. A deactivated column stops counting toward absences or offsets; its stored cells are retained.
+6. Review the dry-run, especially unmatched or ambiguous names, the computed totals, new columns, and the number of records that will be removed. Confirm only when the file is the complete, current list.
+7. A real import replaces prior penalty records and synchronizes CSS penalty assignments. The CSS penalty item's amount is the estimated cost for the individual tier and counts toward **Total Balance Due**.
+8. Compare at least five random student breakdowns with the official sheet. Officers scoped to CSS can view each student's penalty breakdown read-only; costs are estimates from current tier settings.
 
 Blank attendance cells count as present; `0` means present and `1` means absent. Offset text counts as done unless it begins with `not`, `no`, `n/a`, `false`, `0`, `-`, or `undone`.
 

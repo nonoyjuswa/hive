@@ -111,26 +111,40 @@ select 'Core and optional statuses seeded' as check_name,
 select 'Every clearance item has a status id' as check_name,
        not exists(select 1 from public.clearance_items where status_id is null) as passed;
 
--- Phase 5C penalty sessions and access.
+-- Phase 5C penalty cells and access.
 select 'Penalty settings singleton exists' as check_name,
        (select count(*) = 1 from public.penalty_settings where id = 1) as passed;
 
-select 'Penalty sessions backfilled and totals synchronized' as check_name,
+select 'Penalty cells and totals synchronized' as check_name,
        not exists(
          select 1
-         from public.penalty_records
-         where cardinality(sessions) <> 18
-            or array_position(sessions, null::smallint) is not null
-            or not (sessions <@ array[0::smallint,1::smallint])
-            or absences <> u_week + general_assembly + alt_tab
-            or total_penalties <> greatest(
+         from public.penalty_records pr
+         where pr.absences is distinct from (
+                 select count(*)::integer
+                 from public.penalty_columns pc
+                 where pc.is_active and pc.kind = 'attendance'
+                   and pr.cells->pc.key = '1'::jsonb
+               )
+            or pr.total_penalties is distinct from greatest(
               0,
-              absences
-                - case when voting_done then 1 else 0 end
-                - case when designs_prep_done then 1 else 0 end
-                - case when designs_setup_done then 1 else 0 end
+              (select count(*)::integer
+               from public.penalty_columns pc
+               where pc.is_active and pc.kind = 'attendance'
+                 and pr.cells->pc.key = '1'::jsonb)
+                - (select count(*)::integer
+                   from public.penalty_columns pc
+                   where pc.is_active and pc.kind = 'offset'
+                     and coalesce((pr.cells->>pc.key)::boolean,false))
             )
        ) as passed;
+
+select 'penalty_columns RLS enabled and anon denied' as check_name,
+       coalesce((
+         select relrowsecurity
+         from pg_class
+         where oid = 'public.penalty_columns'::regclass
+       ),false)
+       and not has_table_privilege('anon','public.penalty_columns','SELECT') as passed;
 
 select 'CSS penalty system task is unique' as check_name,
        (select count(*) <= 1 from public.tasks where system_key = 'css_penalty') as passed;
@@ -142,11 +156,39 @@ select 'anon penalty settings select denied' as check_name,
        not has_table_privilege('anon', 'public.penalty_settings', 'SELECT') as passed;
 
 select 'anon import_penalties denied' as check_name,
-       not has_function_privilege('anon', 'public.import_penalties(jsonb,boolean)', 'EXECUTE')
-       and not has_function_privilege('anon', 'public.import_penalties(jsonb,boolean,text)', 'EXECUTE') as passed;
+       not has_function_privilege('anon', 'public.import_penalties(jsonb,boolean,text,jsonb)', 'EXECUTE') as passed;
 
 select 'anon penalty_tier_counts denied' as check_name,
        not has_function_privilege('anon', 'public.penalty_tier_counts()', 'EXECUTE') as passed;
+
+select 'anon penalty cost and read-only RPCs denied' as check_name,
+       not has_function_privilege('anon', 'public.penalty_individual_cost(integer)', 'EXECUTE')
+       and not has_function_privilege('anon', 'public.get_student_penalty_detail(uuid)', 'EXECUTE')
+       and not has_function_privilege('anon', 'public.list_penalty_overview()', 'EXECUTE') as passed;
+
+select 'CSS penalty assignment amounts match tier estimates' as check_name,
+       not exists(
+         select 1
+         from public.penalty_records pr
+         where pr.total_penalties > 0
+           and (
+             not exists(
+               select 1
+               from public.clearance_items ci
+               join public.tasks task on task.id = ci.task_id
+               where ci.student_id = pr.student_id
+                 and task.system_key = 'css_penalty'
+             )
+             or exists(
+               select 1
+               from public.clearance_items ci
+               join public.tasks task on task.id = ci.task_id
+               where ci.student_id = pr.student_id
+                 and task.system_key = 'css_penalty'
+                 and ci.amount is distinct from public.penalty_individual_cost(pr.total_penalties)
+             )
+           )
+       ) as passed;
 
 select 'anon lookup_student allowed' as check_name,
        has_function_privilege('anon', 'public.lookup_student(text,text,text)', 'EXECUTE') as allowed;

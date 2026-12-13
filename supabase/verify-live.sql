@@ -64,6 +64,10 @@ select 'anon_execute_' || p.proname as check_name,
          when 'submit_review' then has_function_privilege('anon', p.oid, 'EXECUTE')
          when 'get_penalty_tiers' then has_function_privilege('anon', p.oid, 'EXECUTE')
          when 'get_source_links' then has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'import_penalties' then not has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'penalty_individual_cost' then not has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'get_student_penalty_detail' then not has_function_privilege('anon', p.oid, 'EXECUTE')
+         when 'list_penalty_overview' then not has_function_privilege('anon', p.oid, 'EXECUTE')
          else not has_function_privilege('anon', p.oid, 'EXECUTE')
        end as pass
 from pg_proc p
