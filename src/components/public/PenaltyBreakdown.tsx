@@ -26,7 +26,7 @@ export function PenaltyBreakdown({ penalty }: { penalty: StudentPenalty }) {
             <span className="block text-xs text-slate-500">{event.label}</span>
             <strong>{event.absences} absent</strong>
             <span className="mt-1 block text-xs text-slate-600">
-              {event.session_count} {event.session_count === 1 ? 'session' : 'sessions'}
+              {event.session_count} attendance checks
             </span>
           </div>
         ))}
@@ -61,6 +61,7 @@ export function PenaltyBreakdown({ penalty }: { penalty: StudentPenalty }) {
               ))}
             </ul>
             <p className="mt-3 text-right text-lg font-semibold">{formatPeso(tierCost(individualTier))}</p>
+            <p className="mt-1 text-right text-xs text-slate-500">Added to your balance as an estimated cost.</p>
           </>
         ) : (
           <p className="mt-2 text-sm text-slate-600">

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AssignmentPanel } from '../components/admin/AssignmentPanel'
+import { StudentPenaltyPanel } from '../components/admin/StudentPenaltyPanel'
 import { Toast } from '../components/admin/Toast'
 import { ItemStatusCapsule } from '../components/ui/ItemStatusCapsule'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -124,6 +125,7 @@ export default function AdminStudentEditor() {
             </section>
           )
         })}
+        <StudentPenaltyPanel studentId={student.id} />
       </div>
       {activeAssignment && !assignmentStatuses.loading && !assignmentStatuses.error && (
         <AssignmentPanel

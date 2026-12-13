@@ -64,6 +64,9 @@ function ItemCard({ item }: { item: LookupItem }) {
           )}
         </div>
       )}
+      {item.is_system && Number(item.amount) > 0 && (
+        <p className="mt-2 text-xs text-slate-500">Estimated cost from your CSS penalty tier. Actual prices may vary.</p>
+      )}
       {item.due_date && <p className="mt-2 text-xs text-slate-500">Due {new Date(`${item.due_date}T00:00:00`).toLocaleDateString()}</p>}
       {item.note && <p className="mt-2 text-sm text-slate-600">{item.note}</p>}
       {item.status.key === 'complete' && (item.receipt_ref || item.paid_on || item.receipt_amount != null) && (

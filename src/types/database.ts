@@ -338,6 +338,31 @@ export interface PenaltyColumn {
   is_active: boolean
 }
 
+export type StudentPenaltyDetail =
+  | {
+      ok: true
+      student: {
+        id: string
+        full_name: string
+        student_number: string
+      }
+      has_record: boolean
+      absences: number
+      offsets_done: number
+      total_penalties: number
+      estimated_cost: number
+      events: Array<{ key: string; label: string; absences: number }>
+      attendance: Array<{ key: string; label: string; event_key: string; value: 0 | 1 }>
+      offsets: Array<{ key: string; label: string; done: boolean }>
+      imported_at: string | null
+      source_filename: string | null
+      sheet_url: string | null
+    }
+  | {
+      ok: false
+      reason: 'not_authorized' | 'not_found'
+    }
+
 export interface PenaltyTierCount {
   id: string
   min_penalties: number

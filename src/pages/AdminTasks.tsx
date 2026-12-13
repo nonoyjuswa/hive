@@ -95,7 +95,7 @@ export default function AdminTasks() {
             {task.description && <p className="mt-1 line-clamp-2 text-sm text-slate-600">{task.description}</p>}
             <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-slate-700">Open task board <ArrowUpRight aria-hidden="true" size={15}/></span>
           </Link>
-          {isMayor && (
+          {isMayor && !task.is_system && (
             <div className="flex shrink-0 gap-1">
               <button type="button" aria-label={`Edit ${task.title}`} onClick={() => void openEdit(task)} className="flex size-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"><Pencil aria-hidden="true" size={17}/></button>
               <button type="button" aria-label={`Delete ${task.title}`} onClick={() => { setDeleteTarget(task); setDeleteError(null) }} className="flex size-11 items-center justify-center rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50"><Trash2 aria-hidden="true" size={17}/></button>
